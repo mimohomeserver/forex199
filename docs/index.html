@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Forex AI · Chart</title>
 <style>
 :root{
@@ -208,6 +208,15 @@ body.trade-fullscreen .chart-pickers select{flex:0 1 auto;min-width:0;width:clam
 .ohlc-change{font-weight:700}
 
 #priceChart{height:clamp(300px,54vh,620px);width:100%;position:relative;background:var(--panel)}
+#d1Panel{position:absolute;top:52px;right:calc(var(--ps-w,60px) + 8px);z-index:2;width:72px;max-width:calc(100% - 64px);max-height:min(132px,24vh);border:1px solid rgba(148,163,184,.24);border-radius:8px;background:rgba(15,23,42,.16);box-shadow:0 3px 12px rgba(0,0,0,.12);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.3) transparent;pointer-events:auto}
+#d1Panel[hidden]{display:none}
+#d1PanelToggle{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:22px;padding:0 7px;border:0;background:rgba(100,116,139,.12);color:#dbe5f1;font:700 9px/1 system-ui,sans-serif;letter-spacing:.08em;text-align:center;cursor:pointer;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#d1PanelToggle .d1-panel-label{opacity:.82}
+#d1PanelToggle .d1-panel-chevron{font-size:12px;line-height:1}
+#d1PanelToggle:active{background:rgba(100,116,139,.12)}
+#d1PanelCanvas{display:block;width:100%;height:104px;pointer-events:none}
+#d1Panel.collapsed #d1PanelCanvas{display:none}
+@media(max-width:600px){#d1Panel{top:48px;right:calc(var(--ps-w,60px) + 6px);width:68px;max-height:min(112px,22vh)}#d1PanelCanvas{height:86px}}
 #rsiChart{height:105px;width:100%;position:relative;border-top:1px solid var(--line);background:var(--panel)}
 #rsiChart:before{
   content:'RSI 14';
@@ -222,7 +231,7 @@ body.trade-fullscreen .chart-pickers select{flex:0 1 auto;min-width:0;width:clam
   letter-spacing:.3px;
 }
 
-#rsiResizeHandle,#lotResizeHandle{
+#rsiResizeHandle{
   display:block;
   min-height:14px;
   height:14px;
@@ -238,7 +247,7 @@ body.trade-fullscreen .chart-pickers select{flex:0 1 auto;min-width:0;width:clam
   border-top:1px solid #34445c;
   border-bottom:1px solid #34445c;
 }
-#rsiResizeHandle:after,#lotResizeHandle:after{
+#rsiResizeHandle:after{
   content:'';
   position:absolute;
   width:52px;
@@ -250,7 +259,7 @@ body.trade-fullscreen .chart-pickers select{flex:0 1 auto;min-width:0;width:clam
   transform:translateX(-50%);
 }
 #rsiResizeHandle:active:after{background:var(--purple)}
-#lotResizeHandle:active:after{background:var(--green)}
+
 
 .drag-overlay{position:absolute;inset:0;pointer-events:none;z-index:5}
 .drag-line{position:absolute;left:0;right:0;height:2px;cursor:ns-resize;pointer-events:auto;touch-action:none}
@@ -426,20 +435,10 @@ body.trade-fullscreen .chart-pickers select{flex:0 1 auto;min-width:0;width:clam
   cursor:pointer;
 }
 
-.real-layer-toggles{
-  display:flex;
-  gap:10px;
-  align-items:center;
-  flex-wrap:wrap;
-  flex:0 0 auto;
-  padding:5px 10px;
-  background:#0d1929;
-  border-bottom:1px solid var(--line-soft);
-  font-size:10px;
-}
-.real-layer-toggles label{display:inline-flex;gap:4px;align-items:center;color:#aebdd0}
-.real-layer-toggles input{accent-color:var(--green);margin:0}
-.real-layer-toggles .real-layer-title{color:#8ba3bf;font-weight:700;letter-spacing:.3px}
+
+
+
+
 
 .confirm-dialog{
   width:min(440px,calc(100vw - 24px));
@@ -474,107 +473,34 @@ body.trade-fullscreen .chart-pickers select{flex:0 1 auto;min-width:0;width:clam
 .confirm-dialog .cd-foot #cdCancel,.confirm-dialog .cd-foot #cpCancel{background:#192941}
 .confirm-dialog .cd-foot #cdOk,.confirm-dialog .cd-foot #cpOk{background:rgba(96,165,250,.16);border-color:var(--blue);color:#93c5fd}
 
-.chart-overlay-bottom{
-  display:flex;
-  flex-direction:column;
-  min-height:0;
-  overflow:hidden;
-}
-.trade-footer{
-  flex:1 1 auto;
-  min-height:0;
-  display:grid;
-  grid-template-columns:minmax(220px,1.35fr) auto minmax(170px,.85fr);
-  gap:10px 14px;
-  align-content:stretch;
-  align-items:center;
-  padding:9px 11px;
-  background:linear-gradient(180deg,#101e31,#0d1929);
-  border-top:1px solid #2a3b53;
-  overflow:auto;
-}
-.lot-block{
-  min-width:0;
-  height:100%;
-  display:flex;
-  flex-direction:column;
-  justify-content:space-between;
-  gap:4px;
-}
-.lot-block #lotResult{margin-top:0;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
-.lot-block .lot-value{display:inline-block;font-size:clamp(16px,calc(12px + .06 * var(--lot-panel-h, 110px)),26px);font-weight:800;color:#62dfb3;margin:0 6px 0 0;line-height:1.15}
-.lot-controls{display:flex;align-items:center;gap:8px 12px;margin-top:2px;flex-wrap:wrap}
-.limit-preset-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
-.btn-limit-preset{
-  padding:clamp(4px,calc(2px + .02 * var(--lot-panel-h, 110px)),7px) clamp(8px,calc(6px + .03 * var(--lot-panel-h, 110px)),12px);
-  font-size:clamp(10px,calc(9px + .015 * var(--lot-panel-h, 110px)),12px);
-  font-weight:700;
-  border-radius:6px;
-  background:#121e30;
-  border:1px solid #2a3b52;
-  color:#7f92aa;
-  opacity:.82;
-  transform:scale(1);
-  transform-origin:center;
-}
-.btn-limit-preset:hover:not(:disabled){
-  background:#18273d;
-  border-color:#3a506e;
-  color:#a8b9cf;
-  opacity:.95;
-}
-.btn-limit-preset.buy-preset{
-  background:#11202c;
-  border-color:#264552;
-  color:#6ea39a;
-}
-.btn-limit-preset.sell-preset{
-  background:#201424;
-  border-color:#4b2b3b;
-  color:#a87886;
-}
-.btn-limit-preset.mkt-preset{
-  background:#121f32;
-  border-color:#2b3e58;
-  color:#7f96b3;
-}
 
-.btn-limit-preset.selected{
-  opacity:1;
-  transform:scale(1.07);
-  padding:clamp(5px,calc(3px + .025 * var(--lot-panel-h, 110px)),8px) clamp(11px,calc(8px + .035 * var(--lot-panel-h, 110px)),15px);
-  font-size:clamp(11px,calc(10px + .018 * var(--lot-panel-h, 110px)),13px);
-  letter-spacing:.35px;
-}
-.btn-limit-preset.mkt-preset.selected{
-  background:rgba(96,165,250,.24);
-  border-color:#60a5fa;
-  color:#dbeafe;
-  box-shadow:0 0 0 2px rgba(96,165,250,.18),0 6px 16px rgba(59,130,246,.28);
-}
-.btn-limit-preset.buy-preset.selected{
-  background:rgba(39,201,149,.24);
-  border-color:#27c995;
-  color:#a7f3d0;
-  box-shadow:0 0 0 2px rgba(39,201,149,.18),0 6px 16px rgba(16,185,129,.28);
-}
-.btn-limit-preset.sell-preset.selected{
-  background:rgba(240,107,126,.26);
-  border-color:#f06b7e;
-  color:#fecdd3;
-  box-shadow:0 0 0 2px rgba(240,107,126,.20),0 6px 16px rgba(244,63,94,.30);
-}
 
-.level-toggles{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.level-toggles label{display:inline-flex;gap:4px;align-items:center;color:#aebdd0;font-size:clamp(10px,calc(9px + .012 * var(--lot-panel-h, 110px)),12px);cursor:pointer}
-.level-toggles input{accent-color:var(--blue);margin:0}
 
-.trade-submit{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
-.trade-submit button{min-width:clamp(96px,calc(84px + .15 * var(--lot-panel-h, 110px)),144px);min-height:clamp(32px,calc(26px + .08 * var(--lot-panel-h, 110px)),44px);font-weight:750;padding:8px 12px;border-radius:8px;white-space:nowrap}
-#sendBuy{background:rgba(39,201,149,.12);border-color:#217c62;color:#6de3b8}
-#sendSell{background:rgba(240,107,126,.1);border-color:#8c4050;color:#ff9aaa}
-.request-state{text-align:right;line-height:1.4;max-width:340px;align-self:center}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 .statusline{padding:5px 10px;color:#8195ad;font-size:11px;border-top:1px solid var(--line);background:#0d1929}
 
 .side{padding:12px;background:linear-gradient(180deg,#111e31,#0e1929)}
@@ -700,7 +626,7 @@ th{color:var(--muted);font-weight:600}
 .api-auth-warning.error{border-color:#984253;border-left-color:var(--red);background:rgba(240,107,126,.10);color:#ffb0bc}
 #tradePanelToggle{white-space:nowrap}
 body.trade-fullscreen .chart-stage #tradePanelToggle.floating-trade-toggle{
-  position:absolute;z-index:30;left:8px;bottom:calc(var(--rsi-chart-height,64px) + 22px);
+  position:absolute;z-index:30;left:8px;bottom:36px;
   min-width:58px;min-height:28px;padding:5px 9px;border:1px solid #47708f;border-radius:7px;
   background:rgba(8,15,27,.82);backdrop-filter:blur(5px);color:#b8dcff;
   font-size:10px;font-weight:800;letter-spacing:.4px;box-shadow:0 2px 8px rgba(0,0,0,.25);
@@ -711,9 +637,9 @@ body.trade-fullscreen .chart-stage #tradePanelToggle.floating-trade-toggle[aria-
   border-color:#60a5fa;color:#d8ecff;box-shadow:0 0 0 2px rgba(96,165,250,.12),0 0 14px rgba(96,165,250,.14)
 }
 body.trade-fullscreen .chart-stage #tradePanelToggle.floating-trade-toggle:hover{background:rgba(96,165,250,.22);border-color:#80baff}
-.chart-overlay-bottom.trade-panel-collapsed{height:0!important;min-height:0!important;flex:0 0 0!important;border:0;overflow:hidden}
-.chart-overlay-bottom.trade-panel-collapsed #lotResizeHandle{display:none!important}
-.chart-overlay-bottom.trade-panel-collapsed>*{display:none!important}
+
+
+
 
 .stats-dialog{width:min(1120px,calc(100vw - 20px));max-height:88dvh}
 .stats-body{padding:12px 16px 16px;overflow:auto;max-height:calc(88dvh - 58px)}
@@ -739,7 +665,7 @@ body.trade-fullscreen .chart-stage #tradePanelToggle.floating-trade-toggle:hover
 .stats-updated{padding-top:10px;text-align:right}
 
 .rt-signal-toast{
-  position:absolute;z-index:35;top:54px;left:12px;width:min(330px,calc(100% - 24px));
+  position:absolute;z-index:35;top:84px;left:12px;width:min(330px,calc(100% - 24px));
   padding:10px 12px;border:1px solid #2c9b78;border-left:4px solid var(--green);
   border-radius:11px;background:rgba(12,27,43,.97);box-shadow:0 14px 36px rgba(0,0,0,.42);
   color:var(--text);display:none;backdrop-filter:blur(10px)
@@ -755,32 +681,22 @@ body.trade-fullscreen .chart-stage #tradePanelToggle.floating-trade-toggle:hover
 .rt-toast-actions button{font-size:11px;padding:4px 9px}
 .rt-toast-actions .rt-detail-btn{border-color:#238866;color:#75e5bd;background:rgba(39,201,149,.12)}
 
-.rt-reopen-btn{
-  position:fixed;
-  z-index:1200;
-  right:14px;
-  bottom:14px;
-  display:none;
-  align-items:center;
-  gap:6px;
-  padding:7px 12px;
-  border-radius:999px;
-  border:1px solid #2c9b78;
-  background:rgba(12,27,43,.96);
-  color:#75e5bd;
-  font-size:11px;
-  font-weight:800;
-  letter-spacing:.35px;
-  box-shadow:0 10px 26px rgba(0,0,0,.5);
-  backdrop-filter:blur(8px);
-  cursor:pointer;
-}
+.status-row{display:flex;align-items:center;gap:6px;min-width:0}
+body.trade-fullscreen .chart-overlay-top>.status-row{width:100%;border:0;background:none;box-shadow:none;backdrop-filter:none;pointer-events:none}
+body.trade-fullscreen .chart-overlay-top .status-row>*{pointer-events:auto}
+body.trade-fullscreen .chart-overlay-top .status-row>.status-strip{flex:0 1 auto;min-width:0;min-height:26px;border:1px solid rgba(91,117,150,.58);border-radius:8px;background:rgba(9,18,31,.88);backdrop-filter:blur(10px);box-shadow:0 5px 22px rgba(0,0,0,.28)}
+/* Nút tín hiệu realtime: nhãn nhỏ cạnh thanh trạng thái, không che chart/RSI */
+.rt-reopen-btn{position:relative;display:none;flex:0 0 auto;align-items:center;gap:5px;height:26px;padding:0 8px;border-radius:8px;border:1px solid rgba(39,201,149,.45);background:rgba(10,38,36,.9);color:#75e5bd;font:700 11px/1 ui-monospace,SFMono-Regular,monospace;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
 .rt-reopen-btn.show{display:inline-flex}
-.rt-reopen-btn.sell-mode{border-color:#a84457;color:#ff9aaa}
-.rt-reopen-btn .rt-dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+#rtReopenText{display:contents}
+.rt-reopen-btn::after{content:"";position:absolute;left:-3px;right:-6px;top:-4px;bottom:-12px}
+.rt-reopen-btn.sell-mode{border-color:rgba(240,100,120,.5);background:rgba(44,18,30,.9);color:#ff9aaa}
+.rt-reopen-btn .rt-tf{font-weight:500;opacity:.75}
+.rt-reopen-btn .rt-more{min-width:18px;padding:2px 4px;border-radius:9px;background:rgba(255,255,255,.13);color:#e8eef7;font-size:10px;text-align:center}
+@media (max-width:359px){.rt-reopen-btn .rt-tf{display:none}.rt-reopen-btn{padding:0 6px;gap:3px}}
 
 .rt-list-panel{
-  position:fixed;z-index:1201;right:14px;bottom:14px;display:none;flex-direction:column;
+  position:fixed;z-index:1201;left:8px;top:84px;display:none;flex-direction:column;
   width:min(340px,calc(100vw - 24px));max-height:min(60dvh,440px);
   border:1px solid #35516f;border-radius:14px;background:#101b2c;color:var(--text);
   box-shadow:0 20px 60px rgba(0,0,0,.6);overflow:hidden
@@ -818,9 +734,8 @@ body.trade-fullscreen .chart-stage #tradePanelToggle.floating-trade-toggle:hover
 .rt-dialog-note{color:#9aabc2;font-size:11px;line-height:1.5}
 .rt-dialog-foot{display:flex;justify-content:flex-end;padding:0 14px 14px}
 @media(max-width:560px){
-  .rt-signal-toast{top:44px;left:7px;width:min(300px,calc(100% - 14px));padding:8px 10px}
+  .rt-signal-toast{top:84px;left:7px;width:min(300px,calc(100% - 14px));padding:8px 10px}
   .rt-toast-main{font-size:12px}
-  .rt-reopen-btn{right:10px;bottom:10px;padding:6px 10px;font-size:10px}
 }
 
 @media (orientation:portrait){
@@ -830,16 +745,16 @@ body.trade-fullscreen .chart-stage #tradePanelToggle.floating-trade-toggle:hover
   #priceChart{height:clamp(300px,48dvh,560px)}
   #rsiChart{height:76px}
   .chart-actions #feedState{max-width:42vw}
-  .trade-footer{grid-template-columns:minmax(0,1fr) auto;gap:6px}
-  .trade-submit{grid-column:2;grid-row:1}
-  .request-state{grid-column:1/-1;text-align:left;max-width:none}
+  
+  
+  
 }
 @media (orientation:portrait) and (max-width:520px){
   .chart-pickers strong{font-size:12px}
   .chart-pickers select{padding:6px 7px;min-width:76px}
   .chart-actions button{padding:6px 8px}
   .ohlc-strip{gap:6px;font-size:9px;overflow:hidden;white-space:nowrap}
-  .trade-submit button{min-width:82px;padding:7px 8px;font-size:11px}
+  
   #priceChart{height:46dvh;min-height:260px}
   #rsiChart{height:68px}
   .entry-popup{min-width:210px;font-size:10px}
@@ -933,30 +848,12 @@ body.trade-fullscreen .chart-overlay-top .chart-actions-tools{margin-left:auto}
 body.trade-fullscreen .chart-overlay-top .chart-actions button{min-width:30px;min-height:29px;padding:4px 6px;font-size:11px;white-space:nowrap}
 body.trade-fullscreen .chart-overlay-top .status-strip{display:inline-flex;width:max-content;max-width:100%;flex:0 0 auto;align-self:flex-start;padding:3px 8px;gap:10px;font-size:10px}
 
-body.trade-fullscreen .chart-overlay-bottom{
-  position:relative;
-  z-index:15;
-  flex:0 0 auto;
-  display:flex;
-  flex-direction:column;
-  background:#0d192a;
-  border-top:1px solid #34445c;
-  overflow:hidden;
-}
-body.trade-fullscreen .chart-overlay-bottom #lotResizeHandle{width:100%;flex:0 0 14px;border-top:0}
-body.trade-fullscreen .chart-overlay-bottom .trade-footer{
-  flex:1 1 auto;
-  min-height:64px;
-  padding:8px 10px;
-  gap:8px 10px;
-  border-top:0;
-  background:transparent;
-  grid-template-columns:minmax(0,1.35fr) auto minmax(130px,.75fr);
-  overflow:auto;
-}
-body.trade-fullscreen .chart-overlay-bottom .lot-value{font-size:clamp(16px,calc(12px + .06 * var(--lot-panel-h, 110px)),25px)}
-body.trade-fullscreen .chart-overlay-bottom .trade-submit button{min-width:clamp(92px,calc(78px + .14 * var(--lot-panel-h, 110px)),136px);min-height:clamp(32px,calc(26px + .07 * var(--lot-panel-h, 110px)),42px);padding:6px 10px;font-size:11px}
-body.trade-fullscreen .chart-overlay-bottom .request-state{font-size:clamp(10px,calc(9.5px + .01 * var(--lot-panel-h, 110px)),12px)}
+
+
+
+
+
+
 
 @media(max-width:600px){
   body.trade-fullscreen .chart-overlay-top{top:5px;left:5px;right:5px}
@@ -970,9 +867,9 @@ body.trade-fullscreen .chart-overlay-bottom .request-state{font-size:clamp(10px,
   body.trade-fullscreen .chart-overlay-top .chart-actions button{min-width:22px;padding:3px 4px;font-size:10px}
   body.trade-fullscreen .chart-overlay-top .chart-actions .primary-chart-action{min-width:64px;min-height:28px;padding:4px 7px;font-size:10px}
   body.trade-fullscreen .chart-overlay-top .chart-actions #feedState{display:none}
-  body.trade-fullscreen .chart-overlay-bottom .trade-footer{grid-template-columns:minmax(0,1fr) auto;gap:5px}
-  body.trade-fullscreen .chart-overlay-bottom .request-state{display:none}
-  body.trade-fullscreen .chart-overlay-bottom .trade-submit button{min-width:82px}
+  
+  
+  
   body.trade-fullscreen .chart-stage #rsiChart{height:58px}
 }
 @media(max-width:360px){
@@ -985,9 +882,231 @@ body.trade-fullscreen .chart-overlay-bottom .request-state{font-size:clamp(10px,
 @media(orientation:landscape) and (max-height:520px){
   body.trade-fullscreen .chart-overlay-top{top:4px;left:6px;right:6px}
   body.trade-fullscreen .chart-overlay-top .chart-head{min-height:34px;padding:3px 6px}
-  body.trade-fullscreen .chart-overlay-bottom .trade-footer{padding:4px 6px}
+  
   body.trade-fullscreen .chart-stage #rsiChart{height:48px}
 }
+/* Lịch sử giao dịch trên chart */
+#tradeHistoryCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+#tradeHistoryTip{display:none;position:absolute;z-index:8;pointer-events:none;max-width:260px;padding:8px 10px;border:1px solid #34475f;border-radius:8px;background:rgba(10,18,32,.95);color:#e8eef7;font-size:11px;line-height:1.55;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#tradeHistoryTip div+div{margin-top:6px;padding-top:6px;border-top:1px solid #2a3b52}
+#tradeHistoryButton.active{background:#2563eb;border-color:#60a5fa;color:#fff}
+/* Thanh công cụ: màn rộng hiện đủ nút; điện thoại gom nút ít dùng vào menu ⋯ */
+#moreMenu{display:contents}
+#moreButton,#moreMenu .more-system-link{display:none}
+.chart-actions-tools #lockButton{order:1}
+#settingsButton{order:2}#positionsButton{order:3}#statsButton{order:4}#tradeHistoryButton{order:5}#fitChart{order:6}#psWidthButton{order:8}
+@media (pointer:coarse) and (min-width:601px){
+  body.trade-fullscreen .chart-overlay-top .chart-actions-tools{gap:6px}
+  body.trade-fullscreen .chart-overlay-top .chart-actions-tools button{min-width:40px;min-height:36px;font-size:16px}
+}
+@media (max-width:600px){
+  body.trade-fullscreen .chart-overlay-top .chart-head{position:relative;z-index:3;flex-wrap:nowrap;gap:5px;padding:3px 5px}
+  body.trade-fullscreen .chart-overlay-top .chart-pickers{flex:0 0 auto;gap:4px!important}
+  body.trade-fullscreen .chart-overlay-top .chart-pickers select{width:auto;height:36px;font-size:12px;padding:0 2px 0 5px}
+  body.trade-fullscreen .chart-overlay-top #symbol{width:84px}
+  body.trade-fullscreen .chart-overlay-top #tf{width:54px}
+  body.trade-fullscreen .chart-overlay-top .chart-actions{flex:1 1 0;width:auto;flex-basis:0;flex-wrap:nowrap;justify-content:flex-end;gap:0}
+  body.trade-fullscreen .chart-overlay-top .chart-actions-primary{display:none}
+  body.trade-fullscreen .chart-overlay-top .chart-actions-tools{position:relative;flex:1 1 auto;justify-content:flex-end;gap:5px!important;margin-left:0}
+  body.trade-fullscreen .chart-overlay-top .chart-actions-tools>button{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:1 1 0;max-width:46px;min-width:0!important;height:36px;min-height:36px;padding:0!important;font-size:18px;line-height:1}
+  /* vùng chạm cao hơn nút nhưng không làm thanh cao thêm */
+  body.trade-fullscreen .chart-overlay-top .chart-actions-tools>button::after{content:"";position:absolute;left:-2px;right:-2px;top:-5px;bottom:-5px}
+  body.trade-fullscreen .chart-overlay-top .chart-actions-tools #positionCount{min-width:15px!important;margin-left:2px!important;padding:0 3px!important;font-size:11px}
+  #moreButton{order:9;display:inline-flex}
+  #moreButton[aria-expanded="true"]{background:#2563eb;border-color:#60a5fa;color:#fff}
+  #moreMenu{display:none;position:absolute;top:calc(100% + 8px);right:0;z-index:30;width:218px;padding:6px;flex-direction:column;gap:4px;background:#0c1727;border:1px solid #3a516d;border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.5)}
+  #moreMenu.open{display:flex}
+  body.trade-fullscreen .chart-overlay-top #moreMenu button,#moreMenu .more-system-link{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:44px;padding:0 14px;font-size:17px;text-align:left}
+  #moreMenu button::after{font-size:13px;font-weight:600}
+  #settingsButton::after{content:"Cài đặt lệnh"}
+  #statsButton::after{content:"Thống kê"}
+  #fitChart::after{content:"Vừa khung"}
+  #psWidthButton::after{content:attr(data-label)}
+  #moreMenu .more-system-link{order:10;font-size:13px;font-weight:700}
+  #moreMenu .more-system-link::before{content:"🛠";font-size:16px}
+}
+@media (min-width:601px){
+  /* ô chọn đủ rộng, không bị nút SETTINGS đè lên */
+  body.trade-fullscreen .chart-overlay-top .chart-pickers select{width:auto;flex:0 0 auto;min-width:78px}
+}
+/* Thanh trên không khung, các nút nền trong suốt để nhìn thấy nến phía sau */
+body.trade-fullscreen .chart-overlay-top>.chart-head,
+body.trade-fullscreen .chart-overlay-top>.status-row>.status-strip{border:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+body.trade-fullscreen .chart-overlay-top>.chart-head{pointer-events:none}
+body.trade-fullscreen .chart-overlay-top>.chart-head :is(button,select,a,#moreMenu){pointer-events:auto}
+body.trade-fullscreen .chart-overlay-top>.status-row>.status-strip{padding-left:2px;text-shadow:0 0 3px #08101c,0 0 6px #08101c}
+body.trade-fullscreen .chart-overlay-top .chart-head :is(button,select,.control-link),
+body.trade-fullscreen .chart-overlay-top .chart-head .control-link.primary-chart-action,
+body.trade-fullscreen .chart-overlay-top .rt-reopen-btn,
+body.trade-fullscreen .chart-stage #tradePanelToggle.floating-trade-toggle{background-color:transparent;background-image:none;border:1px solid rgba(125,155,190,.38);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;text-shadow:0 0 3px #08101c,0 0 6px #08101c}
+body.trade-fullscreen .chart-overlay-top .rt-reopen-btn{border-color:rgba(39,201,149,.55)}
+body.trade-fullscreen .chart-overlay-top .rt-reopen-btn.sell-mode{border-color:rgba(240,100,120,.6)}
+body.trade-fullscreen .chart-overlay-top .chart-head option{background:#101b2c}
+/* trạng thái đang bật: chỉ phủ màu nhẹ */
+body.trade-fullscreen .chart-overlay-top .chart-head #tradeHistoryButton.active,
+body.trade-fullscreen .chart-overlay-top .chart-head #moreButton[aria-expanded="true"]{background-color:rgba(37,99,235,.45);border-color:#60a5fa}
+body.trade-fullscreen .chart-overlay-top .chart-head #lockButton.locked{background-color:rgba(251,191,36,.2);border-color:var(--amber)}
+body.trade-fullscreen .chart-stage #tradePanelToggle.floating-trade-toggle[aria-expanded="true"]{background-color:rgba(37,99,235,.4);border-color:#60a5fa}
+@media (max-width:600px){
+  /* menu ⋯ giữ nền tối để đọc rõ, các mục bên trong không viền */
+  body.trade-fullscreen .chart-overlay-top #moreMenu{background:rgba(12,23,39,.94)}
+  body.trade-fullscreen .chart-overlay-top .chart-head #moreMenu :is(button,.control-link){border-color:transparent;text-shadow:none}
+}
+/* ===== Bảng lệnh ===== */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ===== Phiếu lệnh nổi trên chart ===== */
+body.trade-fullscreen .chart-stage #tradePanelToggle.floating-trade-toggle[aria-expanded="true"]{display:none}
+.order-ticket{position:absolute;z-index:31;left:8px;bottom:34px;width:min(360px,calc(100% - 76px));max-height:calc(100% - 44px);display:flex;flex-direction:column;gap:6px;padding:7px;overflow:auto;overscroll-behavior:contain;border:1px solid #2c4160;border-radius:12px;background:rgba(11,21,37,.93);box-shadow:0 10px 30px rgba(0,0,0,.45);color:#e8eef7;cursor:default;touch-action:pan-y;text-align:left}
+.order-ticket.trade-panel-collapsed{display:none}
+.order-ticket>*{flex:0 0 auto}
+.tk-head{display:flex;gap:4px;align-items:center}
+.tp-modes{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:2px;background:#08111f;border:1px solid #22344d;border-radius:9px}
+.tp-modes .btn-limit-preset{min-height:30px;padding:0 2px;border:0;border-radius:7px;background:transparent;color:#8ea2bd;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden}
+.tp-modes .btn-limit-preset.selected{color:#fff}
+.tp-modes .mkt-preset.selected{background:#2563eb}
+.tp-modes .buy-preset.selected{background:#0f8a63}
+.tp-modes .sell-preset.selected{background:#bd3c53}
+.order-ticket .tk-icon{flex:0 0 28px;width:28px;height:34px;padding:0;border:0;background:transparent;color:#a9b8ca;font-size:15px}
+#ticketMore[aria-expanded="true"]{color:#fff;transform:rotate(180deg)}
+.tk-main{display:flex;align-items:stretch;gap:8px}
+.tp-lot{flex:1 1 auto;min-width:0;min-height:44px;display:flex;flex-direction:column;justify-content:center;padding:0 4px;color:#9fb1ca;font-size:11px;line-height:1.35}
+.tp-lot .lot-value{font-size:21px;font-weight:800;color:#62dfb3;font-variant-numeric:tabular-nums;line-height:1.15;white-space:nowrap}
+.tp-lot .lot-value small{font-size:10px;margin-left:3px;color:#8ea2bd}
+.tp-lot .tp-lot-risk{font-variant-numeric:tabular-nums}
+.tp-lot b{color:#eef4fc}
+.tp-lot .tp-lot-detail{display:none;margin-top:2px;font-size:10px;color:#7f93ae;font-variant-numeric:tabular-nums}
+.order-ticket.expanded .tp-lot-detail{display:block}
+.tp-submit{flex:0 0 42%;display:flex}
+.tp-submit button{flex:1 1 0;min-height:44px;padding:0 6px;border:0;border-radius:9px;font-size:14px;font-weight:800;letter-spacing:.4px;color:#fff;white-space:nowrap}
+.tp-submit #sendBuy,.tp-submit #sendBuy:hover:not(:disabled){background:#0f8a63}
+.tp-submit #sendSell,.tp-submit #sendSell:hover:not(:disabled){background:#bd3c53}
+.tp-submit button[data-lot=""]{opacity:.45}
+.tp-state{font-size:11px;line-height:1.35;color:#9fb1ca;padding:0 4px;max-height:2.8em;overflow:auto}
+.tp-state:empty{display:none}
+.tk-extra{display:none;gap:6px;padding-bottom:6px;border-bottom:1px solid #22344d}
+.order-ticket.expanded .tk-extra{display:grid}
+.tp-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.tp-level{--c:#60a5fa;position:relative;display:grid;gap:1px;min-height:40px;padding:5px 7px;border:1px solid #22344d;border-radius:8px;background:#101c2e;cursor:pointer;min-width:0}
+.tp-level.sl{--c:#f06b7e}.tp-level.tp{--c:#27c995}
+.tp-level input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.tp-level span{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:#8ea2bd;white-space:nowrap;overflow:hidden}
+.tp-level span::before{content:"";width:6px;height:6px;flex:0 0 auto;border-radius:50%;border:1.5px solid #5d7190}
+.tp-level b{font-size:12px;font-weight:700;color:#5f718c;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-level:has(input:checked){border-color:var(--c);background:#14233a}
+.tp-level:has(input:checked) span{color:var(--c)}
+.tp-level:has(input:checked) span::before{background:var(--c);border-color:var(--c)}
+.tp-level:has(input:checked) b{color:#eef4fc}
+.tp-level:has(input:focus-visible){outline:2px solid #60a5fa;outline-offset:1px}
+.tp-real{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.tp-real-title{margin-right:auto;font-size:11px;font-weight:700;color:#8ea2bd}
+.tp-real label{position:relative;cursor:pointer}
+.tp-real input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.tp-real span{display:block}
+.tp-real label span{min-width:36px;padding:5px 7px;border:1px solid #22344d;border-radius:13px;text-align:center;font-size:10px;font-weight:700;color:#637691}
+.tp-real input:checked+span{border-color:#2f7d65;background:rgba(39,201,149,.14);color:#7ce3be}
+.tp-real input:focus-visible+span{outline:2px solid #60a5fa;outline-offset:1px}
+.tp-meta{font-size:10px;color:#7f93ae}
+.tp-meta summary{cursor:pointer;padding:2px 0}
+.tp-meta div{padding:3px 0 0;line-height:1.5;overflow-wrap:anywhere}
+@media (max-width:359px){.tk-head .btn-limit-preset{font-size:10px}.order-ticket{width:calc(100% - 70px)}.order-ticket .tk-icon{flex-basis:22px;width:22px}}
+/* khi phiếu lệnh mở, thẻ chi tiết lệnh chuyển lên phía trên để không chồng nhau */
+#priceChart.has-ticket #tradeDetail{bottom:auto;top:84px;max-height:calc(100% - 92px)}
+/* Thẻ chi tiết lệnh lịch sử */
+#tradeDetail{display:none;position:absolute;z-index:32;left:8px;bottom:70px;width:min(330px,calc(100% - 76px));max-height:calc(100% - 78px);overflow:auto;border:1px solid #35516f;border-left:4px solid var(--c,#3d8bff);border-radius:11px;background:rgba(11,21,37,.97);box-shadow:0 12px 32px rgba(0,0,0,.5);color:#e8eef7;font-size:12px;cursor:default;touch-action:pan-y}
+#tradeDetail.show{display:block}
+.td-head{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 10px}
+.td-head b{font-size:13px;color:var(--c)}
+.td-head span{color:#8ea2bd;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.td-head strong{margin-left:auto;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.td-head button{flex:0 0 auto;width:30px;height:30px;padding:0;border:0;background:transparent;color:#a9b8ca;font-size:17px}
+.td-grid{display:grid;grid-template-columns:auto 1fr 1fr;gap:3px 10px;padding:0 10px 9px;font-variant-numeric:tabular-nums}
+.td-grid i{font-style:normal;color:#7f93ae;font-size:11px}
+.td-grid em{font-style:normal;text-align:right;white-space:nowrap}
+.td-grid .h{color:#7f93ae;font-size:10px;text-align:right}
+.td-foot{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-top:1px solid #22344d;color:#8ea2bd;font-size:11px}
+.td-nav{display:flex;align-items:center;justify-content:space-between;padding:4px 8px;border-top:1px solid #22344d;color:#8ea2bd;font-size:11px}
+.td-nav button{min-width:44px;height:28px;padding:0}
+/* ===== Đường lệnh gọn: nét mảnh, nhãn ngắn bên trái, giá trên thang giá ===== */
+.real-line,.real-line.pos-entry,.real-line.pos-sl,.real-line.pos-tp,.real-line.pend-entry,.real-line.pend-sl,.real-line.pend-tp{background:none;border:0;height:2px;margin-top:-1px}
+.real-line.pos-entry{--lc:#4d94f5}.real-line.pend-entry{--lc:#2fbf8f}
+.real-line.pos-sl,.real-line.pend-sl{--lc:#f06478}.real-line.pos-tp,.real-line.pend-tp{--lc:#22c58b}
+.real-line::after{content:"";position:absolute;left:0;right:var(--ps-w,60px);top:0;border-top:1px dashed var(--lc);opacity:.75;pointer-events:none}
+.real-line.pos-entry::after{border-top-style:solid}
+.real-line.locked{opacity:1}
+.real-line .rl-tag{position:absolute;z-index:1;left:6px;right:auto;top:-8px;height:18px;padding:0 6px;border:1px solid var(--lc);border-radius:4px;background:rgba(11,21,37,.88);box-shadow:none;color:var(--lc);font-size:10px;font-weight:700;line-height:16px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.real-line.pos-entry .rl-tag{background:#1d4f8f;border-color:#4d94f5;color:#fff}
+.real-line .rl-tag b{margin-left:2px;color:#dbe6f5}
+.real-line .rl-tag b.up{color:#5ee6b3}.real-line .rl-tag b.down{color:#ff95a5}
+.real-line .rl-price{position:absolute;z-index:1;right:0;left:auto;top:-8px;width:var(--ps-w,60px);height:18px;padding:0 2px;border:0;border-radius:3px 0 0 3px;background:var(--lc);box-shadow:none;color:#07111f;font-size:10px;font-weight:800;line-height:18px;text-align:center;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+.real-line:active::after{border-top-width:2px;opacity:1}
+/* Lệnh đang soạn: nằm bên phải, viền đứt để phân biệt với lệnh thật */
+.drag-line,.drag-line.entry,.drag-line.sl,.drag-line.tp{background:none}
+.drag-line.entry{--lc:#60a5fa}.drag-line.sl{--lc:#f06478}.drag-line.tp{--lc:#22c58b}
+.drag-line::after{content:"";position:absolute;left:0;right:var(--ps-w,60px);top:0;border-top:2px dashed var(--lc);pointer-events:none}
+.drag-line span{z-index:1;left:auto;right:calc(var(--ps-w,60px) + 6px);top:-9px;height:20px;padding:0 6px;border:1px dashed var(--lc);background:rgba(11,21,37,.92);color:var(--lc);font-size:10px;line-height:18px}
+/* Ngăn Safari phóng to toàn trang; nhường thao tác cảm ứng cho vùng biểu đồ */
+html,body{touch-action:pan-x pan-y;overscroll-behavior-x:none}
+#priceChart,#rsiChart{touch-action:none}
+/* nút TRADE ở góc dưới trái; nguồn thư viện biểu đồ ghi trong hộp Cài đặt */
+body.trade-fullscreen .chart-stage #tradePanelToggle.floating-trade-toggle{left:8px}
+.chart-credit{margin:10px 14px 12px;font-size:11px;color:#7f92ab;text-align:center}
+.chart-credit a{color:#93c5fd}
+/* Nút làm mới: icon nhỏ góc phải dưới biểu đồ, nằm bên trái thang giá */
+.chart-stage{position:relative}
+.chart-stage #refresh{position:absolute;z-index:20;right:calc(var(--refresh-ps,60px) + 6px);bottom:6px;width:30px;height:30px;min-width:0;min-height:0;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid rgba(125,155,190,.38);border-radius:50%;background:rgba(11,21,37,.55);color:#cfe0f5;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+/* vùng chạm rộng hơn icon để dễ bấm trên điện thoại */
+.chart-stage #refresh::before{content:"";position:absolute;inset:-7px}
+.chart-stage #refresh:active{background:rgba(37,99,235,.5);border-color:#60a5fa}
+.chart-stage #refresh svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.chart-stage #refresh.spinning svg{animation:refresh-spin .8s linear infinite}
+@keyframes refresh-spin{to{transform:rotate(360deg)}}
 </style>
 <link rel="stylesheet" href="./auth.css">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -997,6 +1116,46 @@ body.trade-fullscreen .chart-overlay-bottom .request-state{font-size:clamp(10px,
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body class="trade-fullscreen">
+<script>
+// Chặn pinch-zoom toàn trang trên iOS Safari, ngoại trừ khi thao tác bắt đầu trong chart.
+(function(){
+  const chartSelector = '#priceChart, #rsiChart';
+  const outsideChart = target => !(target && target.closest && target.closest(chartSelector));
+  let firstTouchOutsideChart = false;
+  let blockPagePinch = false;
+
+  document.addEventListener('touchstart', event => {
+    if (event.touches.length === 1) {
+      firstTouchOutsideChart = outsideChart(event.target);
+      blockPagePinch = false;
+    } else if (event.touches.length >= 2) {
+      blockPagePinch = firstTouchOutsideChart || outsideChart(event.target);
+      if (blockPagePinch) event.preventDefault();
+    }
+  }, { passive: false, capture: true });
+
+  document.addEventListener('touchmove', event => {
+    if (blockPagePinch && event.touches.length >= 2) event.preventDefault();
+  }, { passive: false, capture: true });
+
+  const stopBlockedGesture = event => {
+    if (blockPagePinch) event.preventDefault();
+  };
+  ['gesturestart','gesturechange','gestureend'].forEach(type => {
+    document.addEventListener(type, stopBlockedGesture, { passive: false, capture: true });
+  });
+
+  const resetPinch = event => {
+    if (!event.touches || event.touches.length < 2) {
+      blockPagePinch = false;
+      firstTouchOutsideChart = false;
+    }
+  };
+  document.addEventListener('touchend', resetPinch, { passive: true, capture: true });
+  document.addEventListener('touchcancel', resetPinch, { passive: true, capture: true });
+})();
+</script>
+
 <div id="accountAuthOverlay" role="dialog" aria-modal="true" aria-labelledby="accountAuthTitle">
  <div class="account-auth-card">
   <h1 class="account-auth-title" id="accountAuthTitle">Forex AI · Đăng nhập</h1>
@@ -1023,10 +1182,48 @@ body.trade-fullscreen .chart-overlay-bottom .request-state{font-size:clamp(10px,
     <div>
       <section class="panel chart-workspace">
         <div class="chart-stage">
-          <div id="priceChart"></div>
+          <div id="priceChart">
+            <button id="tradePanelToggle" class="floating-trade-toggle" type="button" aria-expanded="false" title="Hiện/ẩn bảng lệnh">TRADE</button>
+            <div class="order-ticket trade-panel-collapsed" role="group" aria-label="Phiếu lệnh">
+              <div class="tk-head">
+              <div class="tp-modes" role="group" aria-label="Loại lệnh">
+                <button type="button" id="presetMarket" class="btn-limit-preset mkt-preset" aria-pressed="false">Market</button>
+                <button type="button" id="presetBuyLimit" class="btn-limit-preset buy-preset" aria-pressed="false">Buy Limit</button>
+                <button type="button" id="presetSellLimit" class="btn-limit-preset sell-preset" aria-pressed="false">Sell Limit</button>
+              </div>
+                <button type="button" id="ticketMore" class="tk-icon" aria-expanded="false" aria-controls="ticketExtra" aria-label="Mở rộng phiếu lệnh" title="Mức giá, chi tiết rủi ro, hiển thị lệnh MT5">⌃</button>
+                <button type="button" id="ticketClose" class="tk-icon" aria-label="Đóng phiếu lệnh" title="Đóng">✕</button>
+              </div>
+              <div id="ticketExtra" class="tk-extra">
+              <div class="tp-levels" role="group" aria-label="Đường lệnh mới trên biểu đồ">
+                <label class="tp-level entry"><input id="showEntry" type="checkbox"><span>Entry</span><b id="tpValEntry">Tắt</b></label>
+                <label class="tp-level sl"><input id="showSL" type="checkbox"><span>Stop Loss</span><b id="tpValSl">Tắt</b></label>
+                <label class="tp-level tp"><input id="showTP" type="checkbox"><span>Take Profit</span><b id="tpValTp">Tắt</b></label>
+              </div>
+              <div class="tp-real">
+                <span class="tp-real-title" title="Vị thế và lệnh chờ của tài khoản MT5 trên biểu đồ">Lệnh MT5</span>
+                <label><input id="showRealLayer" type="checkbox" checked><span>Hiện</span></label>
+                <label><input id="showRealEntry" type="checkbox" checked><span>Entry</span></label>
+                <label><input id="showRealSl" type="checkbox" checked><span>SL</span></label>
+                <label><input id="showRealTp" type="checkbox" checked><span>TP</span></label>
+              </div>
+              <details class="tp-meta"><summary>Thông số hợp đồng</summary><div id="contractMeta">Đang chờ thông số hợp đồng từ MT5...</div></details>
+              </div>
+              <div class="tk-main">
+                <div id="lotResult" class="tp-lot">Đang chờ dữ liệu MT5 để tính khối lượng.</div>
+                <div class="tp-submit">
+                  <button id="sendBuy" type="button" class="active">BUY</button>
+                  <button id="sendSell" type="button" class="sell">SELL</button>
+                </div>
+              </div>
+              <div id="requestState" class="tp-state" role="status"></div>
+            </div>
+          </div>
           <div id="rsiResizeHandle" role="separator" aria-label="Kéo để thay đổi chiều cao RSI" title="Kéo để thay đổi chiều cao RSI"></div>
           <div id="rsiChart"></div>
-          <button id="tradePanelToggle" class="floating-trade-toggle" type="button" aria-expanded="false" title="Hiện/ẩn bảng lệnh">TRADE</button>
+          <button id="refresh" type="button" aria-label="Làm mới dữ liệu" title="Làm mới dữ liệu">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.4"/><path d="M20 4v7h-7"/></svg>
+          </button>
 
           <div class="chart-overlay-top">
             <div class="panel-head chart-head">
@@ -1054,18 +1251,28 @@ body.trade-fullscreen .chart-overlay-bottom .request-state{font-size:clamp(10px,
                 <div class="chart-actions-tools">
                   <span class="small" id="feedState">Đang kết nối dữ liệu...</span>
                   <button id="lockButton" type="button" aria-label="Khóa/mở kéo các mức SL/TP" title="Khóa/mở kéo các mức SL/TP">🔓</button>
-                  <button id="settingsButton" type="button" aria-label="Cài đặt" title="Cài đặt API key, Risk, Entry">⚙</button>
                   <button id="positionsButton" type="button" aria-label="Vị thế đang mở và lệnh chờ" title="Xem vị thế đang mở và vị thế chờ">▣<span id="positionCount">0</span></button>
-                  <button id="statsButton" type="button" aria-label="Thống kê" title="Thống kê tín hiệu và lịch sử giao dịch">▤</button>
-                  <button id="fitChart" type="button" aria-label="Vừa khung" title="Vừa khung biểu đồ">⤢</button>
-                  <button id="refresh" type="button" title="Làm mới dữ liệu">↻</button>
+                  <button id="tradeHistoryButton" type="button" aria-pressed="false" aria-label="Hiện/ẩn lịch sử giao dịch trên biểu đồ" title="Hiện/ẩn lịch sử giao dịch trên biểu đồ">⇄</button>
+                  <button id="moreButton" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="moreMenu" aria-label="Thêm công cụ" title="Thêm công cụ">⋯</button>
+                  <div id="moreMenu">
+                    <button id="settingsButton" type="button" aria-label="Cài đặt" title="Cài đặt API key, Risk, Entry">⚙</button>
+                    <button id="statsButton" type="button" aria-label="Thống kê" title="Thống kê tín hiệu và lịch sử giao dịch">▤</button>
+                    <button id="fitChart" type="button" aria-label="Vừa khung" title="Vừa khung biểu đồ">⤢</button>
+                    <button id="psWidthButton" type="button">↔</button>
+                    <a class="control-link more-system-link" href="./settings.html">Điều khiển hệ thống</a>
+                  </div>
                 </div>
               </div>
             </div>
-            <div class="status-strip" id="telemetryBar">
-              <span id="clockGMT7">--:--:--</span>
-              <span class="server-state" id="serverState" title="Đang kiểm tra"><i></i><span>--</span></span>
-              <span class="mt5-account-pill" id="mt5AccountStrip" title="Balance">Bal <b>—</b></span>
+            <div class="status-row">
+              <div class="status-strip" id="telemetryBar">
+                <span id="clockGMT7">--:--:--</span>
+                <span class="server-state" id="serverState" title="Đang kiểm tra"><i></i><span>--</span></span>
+                <span class="mt5-account-pill" id="mt5AccountStrip" title="Balance">Bal <b>—</b></span>
+              </div>
+              <button type="button" id="rtReopenBtn" class="rt-reopen-btn" title="Tín hiệu realtime hôm nay">
+                <span id="rtReopenText">RT</span>
+              </button>
             </div>
             <div class="ohlc-strip" id="ohlcLegend">
               <b>O —</b><span>H —</span><span>L —</span><span>C —</span><span class="ohlc-change">—</span>
@@ -1103,40 +1310,6 @@ body.trade-fullscreen .chart-overlay-bottom .request-state{font-size:clamp(10px,
           </div>
         </div>
 
-        <div class="chart-overlay-bottom">
-          <div id="lotResizeHandle" role="separator" aria-label="Kéo để thay đổi chiều cao ô khối lượng" title="Kéo để thay đổi chiều cao ô khối lượng"></div>
-          <div class="real-layer-toggles">
-            <span class="real-layer-title">Dữ liệu tài khoản MT5:</span>
-            <label><input id="showRealLayer" type="checkbox" checked> Hiện</label>
-            <label><input id="showRealEntry" type="checkbox" checked> Entry</label>
-            <label><input id="showRealSl" type="checkbox" checked> SL</label>
-            <label><input id="showRealTp" type="checkbox" checked> TP</label>
-          </div>
-          <div class="trade-footer">
-            <div class="lot-block">
-              <div id="lotResult" class="small">Đang chờ dữ liệu MT5 để tính khối lượng.</div>
-              <div id="contractMeta" class="small">Đang chờ thông số hợp đồng từ MT5...</div>
-              <div class="lot-controls">
-                <div class="limit-preset-bar">
-                  <button type="button" id="presetMarket" class="btn-limit-preset mkt-preset" aria-pressed="false">MARKET</button>
-                  <button type="button" id="presetBuyLimit" class="btn-limit-preset buy-preset" aria-pressed="false">+ BUY LIMIT</button>
-                  <button type="button" id="presetSellLimit" class="btn-limit-preset sell-preset" aria-pressed="false">+ SELL LIMIT</button>
-                </div>
-                <div class="level-toggles">
-                  <label><input id="showEntry" type="checkbox"> Entry (form mới)</label>
-                  <label><input id="showSL" type="checkbox"> SL (form mới)</label>
-                  <label><input id="showTP" type="checkbox"> TP (form mới)</label>
-                </div>
-              </div>
-            </div>
-            <div class="trade-submit">
-              <button id="sendBuy" type="button" class="active">BUY</button>
-              <button id="sendSell" type="button" class="sell">SELL</button>
-            </div>
-            <div id="requestState" class="small request-state">Chỉ gửi yêu cầu lệnh vào hàng đợi MT5.</div>
-          </div>
-        </div>
-
         <div class="statusline">Nến và tín hiệu lấy từ MT5. RSI 14 chỉ để quan sát, không tạo tín hiệu.</div>
       </section>
 
@@ -1148,11 +1321,6 @@ body.trade-fullscreen .chart-overlay-bottom .request-state{font-size:clamp(10px,
     </div>
   </div>
 </main>
-
-<button type="button" id="rtReopenBtn" class="rt-reopen-btn" title="Mở lại bảng tín hiệu realtime">
-  <span class="rt-dot"></span>
-  <span id="rtReopenText">RT</span>
-</button>
 
 <div id="rtListPanel" class="rt-list-panel" role="dialog" aria-label="Danh sách tín hiệu realtime hôm nay">
   <div class="rt-list-head">
@@ -1194,6 +1362,18 @@ body.trade-fullscreen .chart-overlay-bottom .request-state{font-size:clamp(10px,
         <input id="showAskLine" type="checkbox">
         <span>Hiện đường Ask line trên biểu đồ giá</span>
       </label>
+      <label class="settings-checkbox-row" for="showTradeHistory">
+        <input id="showTradeHistory" type="checkbox">
+        <span>Hiện lịch sử giao dịch trên biểu đồ (kiểu MT5)</span>
+      </label>
+      <label class="settings-checkbox-row" for="showTradeHistoryLines">
+        <input id="showTradeHistoryLines" type="checkbox">
+        <span>Đường nối điểm vào và điểm đóng</span>
+      </label>
+      <label class="settings-checkbox-row" for="showTradeHistoryProfit">
+        <input id="showTradeHistoryProfit" type="checkbox">
+        <span>Hiện lãi/lỗ tại điểm đóng</span>
+      </label>
       <section class="commission-panel" aria-live="polite">
         <div class="commission-panel-head">
           <strong>DỮ LIỆU CHI PHÍ TỪ MT5</strong>
@@ -1224,6 +1404,7 @@ body.trade-fullscreen .chart-overlay-bottom .request-state{font-size:clamp(10px,
     </div>
     <div id="accountAuthDock" class="account-settings-row"><span class="small" id="accountUserEmail"></span><button id="accountSignOutBtn" type="button">Đăng xuất</button></div>
     <p class="small">BUY LIMIT: Entry &lt; giá hiện tại và SL &lt; Entry. SELL LIMIT: Entry &gt; giá hiện tại và SL &gt; Entry.</p>
+    <p class="chart-credit">Biểu đồ: <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a></p>
   </div>
 </dialog>
 
@@ -1547,8 +1728,10 @@ function startAuthorizedPolling() {
   void load();
   void refreshChartPositions();
   void syncD1Option();
+  void refreshD1Panel();
   authorizedTimers = [
     setInterval(() => { if (apiAccessGranted && !document.hidden) void syncD1Option(); }, 60000),
+    setInterval(() => { if (apiAccessGranted && !document.hidden) void refreshD1Panel(); }, 30000),
     setInterval(() => { if (apiAccessGranted) void syncEaSettings(); }, 30000),
     setInterval(() => { if (apiAccessGranted) void refreshCommissionInfo(); }, 60000),
     setInterval(() => { if (apiAccessGranted) void refreshEmergencyModalWarning(); }, 30000),
@@ -1827,8 +2010,31 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 
 const LOCK_STORAGE = 'chartRealSltpLocked';
 let realSltpLocked = (() => {
-  try { return localStorage.getItem(LOCK_STORAGE) === '1'; } catch { return false; }
+  try {
+    const saved = localStorage.getItem(LOCK_STORAGE);
+    return saved == null ? true : saved === '1';
+  } catch { return true; }
 })();
+let lastKnownOrderIds = null;
+function lockForNewOrders(positions, pendingOrders) {
+  const ids = new Set();
+  (positions || []).forEach(p => {
+    const id = String(getPositionId(p) || '').trim();
+    if (id) ids.add('P:' + id);
+  });
+  (pendingOrders || []).forEach(o => {
+    const id = String(getPendingId(o) || '').trim();
+    if (id) ids.add('O:' + id);
+  });
+  const hasNewOrder = lastKnownOrderIds === null
+    ? ids.size > 0
+    : [...ids].some(id => !lastKnownOrderIds.has(id));
+  lastKnownOrderIds = ids;
+  if (hasNewOrder) {
+    realSltpLocked = true;
+    try { localStorage.setItem(LOCK_STORAGE, '1'); } catch (_) {}
+  }
+}
 function applyLockState() {
   const btn = $('lockButton');
   if (!btn) return;
@@ -1843,10 +2049,11 @@ function toggleLock() {
   realSltpLocked = !realSltpLocked;
   try { localStorage.setItem(LOCK_STORAGE, realSltpLocked ? '1' : '0'); } catch (_) {}
   applyLockState();
+  renderRealLines();
 }
 
 const priceChart = LightweightCharts.createChart($('priceChart'), {
-  layout: { background: { color: '#111c2e' }, textColor: '#a9b8ca' },
+  layout: { background: { color: '#111c2e' }, textColor: '#a9b8ca', attributionLogo: false },
   grid: { vertLines: { color: '#1c2a3e' }, horzLines: { color: '#1c2a3e' } },
   rightPriceScale: { borderColor: '#34445c' },
   timeScale: {
@@ -1865,6 +2072,125 @@ const priceChart = LightweightCharts.createChart($('priceChart'), {
   handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true },
   handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true },
 });
+
+// Bảng nến D1 ghim ở góc trên bên phải; có thể thu gọn/mở rộng.
+const d1Panel = document.createElement('div');
+d1Panel.id = 'd1Panel';
+d1Panel.className = 'd1-panel';
+const d1PanelToggle = document.createElement('button');
+d1PanelToggle.id = 'd1PanelToggle';
+d1PanelToggle.type = 'button';
+d1PanelToggle.setAttribute('aria-expanded', 'true');
+d1PanelToggle.innerHTML = '<span class="d1-panel-label">D1</span><span class="d1-panel-chevron">⌄</span>';
+const d1PanelCanvas = document.createElement('canvas');
+d1PanelCanvas.id = 'd1PanelCanvas';
+d1Panel.appendChild(d1PanelToggle);
+d1Panel.appendChild(d1PanelCanvas);
+$('priceChart').appendChild(d1Panel);
+const d1PanelContext = d1PanelCanvas.getContext('2d');
+let d1PanelCandles = [];
+let d1PanelCollapsed = false;
+
+d1PanelToggle.addEventListener('click', () => {
+  d1PanelCollapsed = !d1PanelCollapsed;
+  d1Panel.classList.toggle('collapsed', d1PanelCollapsed);
+  d1PanelToggle.setAttribute('aria-expanded', String(!d1PanelCollapsed));
+  d1PanelToggle.querySelector('.d1-panel-chevron').textContent = d1PanelCollapsed ? '+' : '−';
+  drawD1Panel();
+});
+
+function drawD1Panel() {
+  const host = $('priceChart');
+  const overlayTop = document.querySelector('.chart-overlay-top');
+  if (overlayTop && document.body.classList.contains('trade-fullscreen')) {
+    const chartRect = host.getBoundingClientRect();
+    const overlayRect = overlayTop.getBoundingClientRect();
+    d1Panel.style.top = Math.ceil(overlayRect.bottom - chartRect.top + 8) + 'px';
+  } else {
+    d1Panel.style.top = '8px';
+  }
+  const candles = d1PanelCandles.slice(-5);
+  if ($('tf').value === 'D1' || !candles.length) {
+    d1Panel.hidden = true;
+    return;
+  }
+  d1Panel.hidden = false;
+  d1Panel.classList.toggle('collapsed', d1PanelCollapsed);
+  d1PanelToggle.setAttribute('aria-expanded', String(!d1PanelCollapsed));
+  d1PanelToggle.querySelector('.d1-panel-chevron').textContent = d1PanelCollapsed ? '+' : '−';
+  if (d1PanelCollapsed) return;
+
+  const width = Math.max(1, d1PanelCanvas.clientWidth);
+  const height = Math.max(1, d1PanelCanvas.clientHeight);
+  const dpr = Math.max(1, Number(window.devicePixelRatio) || 1);
+  const pixelWidth = Math.round(width * dpr), pixelHeight = Math.round(height * dpr);
+  if (d1PanelCanvas.width !== pixelWidth || d1PanelCanvas.height !== pixelHeight) {
+    d1PanelCanvas.width = pixelWidth;
+    d1PanelCanvas.height = pixelHeight;
+  }
+  const ctx = d1PanelContext;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+
+  const padX = 5, padTop = 5, padBottom = 5;
+  const plotTop = padTop, plotBottom = height - padBottom;
+  const highs = candles.map(c => Number(c.high));
+  const lows = candles.map(c => Number(c.low));
+  if (!highs.length || !lows.length) return;
+  let hi = Math.max(...highs), lo = Math.min(...lows);
+  if (!(hi > lo)) { const pad = Math.max(Math.abs(hi) * 0.0005, 0.00001); hi += pad; lo -= pad; }
+  const range = hi - lo;
+  const toY = price => plotTop + ((hi - price) / range) * (plotBottom - plotTop);
+
+  // Phân bổ slot sát nhau hơn, giảm khoảng trống giữa các thân nến.
+  // Giữ nguyên bề rộng thân nến; chỉ phân bố lại tâm nến để lấp phần ngang của panel.
+  const bodyWidth = 8;
+  const candlePitch = candles.length > 1
+    ? (width - padX * 2 - bodyWidth) / (candles.length - 1)
+    : 0;
+  const firstCenter = padX + bodyWidth / 2;
+  candles.forEach((c, index) => {
+    const open = Number(c.open), close = Number(c.close);
+    const high = Number(c.high), low = Number(c.low);
+    if (![open, close, high, low].every(Number.isFinite)) return;
+    const cx = firstCenter + candlePitch * index;
+    const color = close >= open ? '#27c995' : '#d1d5db';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(cx, toY(high));
+    ctx.lineTo(cx, toY(low));
+    ctx.stroke();
+    const bodyTop = Math.min(toY(open), toY(close));
+    const bodyHeight = Math.max(1.5, Math.abs(toY(close) - toY(open)));
+    ctx.fillStyle = color;
+    ctx.fillRect(cx - bodyWidth / 2, bodyTop, bodyWidth, bodyHeight);
+  });
+}
+
+function setD1PanelCandles(source) {
+  if (!Array.isArray(source)) return;
+  d1PanelCandles = source.map(c => ({
+    time: Number(c.time), open: Number(c.open), high: Number(c.high),
+    low: Number(c.low), close: Number(c.close),
+  })).filter(c => Number.isFinite(c.time) && [c.open, c.high, c.low, c.close].every(Number.isFinite) && c.high >= c.low)
+    .sort((a, b) => a.time - b.time).slice(-10);
+  drawD1Panel();
+}
+
+function updateD1PanelFromTick(tick) {
+  if (!tick || tick.symbol !== $('symbol').value || !(Number(tick.bid) > 0) || !(Number(tick.time_msc) > 0)) return;
+  const current = d1PanelCandles[d1PanelCandles.length - 1];
+  const tickTime = Number(tick.time_msc) / 1000;
+  // Dùng timestamp mở nến D1 từ MT5; không tự chia timestamp theo UTC 86400.
+  if (!current || tickTime < current.time) return;
+  const price = Number(tick.bid);
+  current.high = Math.max(current.high, price);
+  current.low = Math.min(current.low, price);
+  current.close = price;
+  drawD1Panel();
+}
+
 const candleSeries = priceChart.addCandlestickSeries({
   upColor: '#22c58b', downColor: '#f06478',
   borderUpColor: '#22c58b', borderDownColor: '#f06478',
@@ -1881,7 +2207,7 @@ const volumeSeries = priceChart.addHistogramSeries({
 priceChart.priceScale('volume').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 }, visible: false, autoScale: true });
 
 const rsiChart = LightweightCharts.createChart($('rsiChart'), {
-  layout: { background: { color: '#111c2e' }, textColor: '#a9b8ca' },
+  layout: { background: { color: '#111c2e' }, textColor: '#a9b8ca', attributionLogo: false },
   grid: { vertLines: { color: '#1c2a3e' }, horzLines: { color: '#1c2a3e' } },
   rightPriceScale: { borderColor: '#34445c', scaleMargins: { top: 0.04, bottom: 0.04 }, autoScale: true },
   timeScale: {
@@ -1930,6 +2256,44 @@ rsiChart.subscribeCrosshairMove(param => {
   if (bar) { crosshairSyncing = true; priceChart.setCrosshairPosition(bar.close, param.time, candleSeries); crosshairSyncing = false; }
 });
 
+/* Độ rộng thang giá: Siêu gọn / Gọn / Rộng */
+const PRICE_SCALE_STORAGE = 'chartPriceScaleMode';
+const PRICE_SCALE_MODES = {
+  tiny:    { label: 'Siêu gọn', fontSize: 10 },
+  compact: { label: 'Gọn', fontSize: 10 },
+  wide:    { label: 'Rộng', fontSize: 12 },
+};
+let priceScaleMode = 'compact';
+try { const saved = localStorage.getItem(PRICE_SCALE_STORAGE); if (Object.hasOwn(PRICE_SCALE_MODES, saved)) priceScaleMode = saved; } catch (_) {}
+let syncedPriceScaleWidth = 0;
+// Chỉ chế độ Siêu gọn bỏ phần lẻ trên thang giá, và chỉ với giá từ 10.000 (BTC, chỉ số)
+function formatAxisPrice(value) {
+  const price = Number(value);
+  return price.toFixed(priceScaleMode === 'tiny' && Math.abs(price) >= 10000 ? 0 : mt5Digits);
+}
+// Hai biểu đồ dùng chung bề rộng thang giá để trục thời gian của giá và RSI thẳng hàng
+function syncPriceScaleWidth() {
+  let width = 0;
+  try { width = Math.round(priceChart.priceScale('right').width()); } catch (_) {}
+  if (!(width > 20) || width === syncedPriceScaleWidth) return;
+  syncedPriceScaleWidth = width;
+  rsiChart.priceScale('right').applyOptions({ minimumWidth: width });
+  $('priceChart').style.setProperty('--ps-w', width + 'px');
+  $('refresh').parentElement.style.setProperty('--refresh-ps', width + 'px');
+}
+function applyPriceScaleMode() {
+  const mode = PRICE_SCALE_MODES[priceScaleMode];
+  priceChart.applyOptions({ layout: { fontSize: mode.fontSize }, localization: { priceFormatter: formatAxisPrice } });
+  rsiChart.applyOptions({ layout: { fontSize: mode.fontSize } });
+  // bỏ bề rộng tối thiểu cũ, nếu không thang RSI không thu nhỏ lại được
+  rsiChart.priceScale('right').applyOptions({ minimumWidth: 0 });
+  syncedPriceScaleWidth = 0;
+  const button = $('psWidthButton');
+  button.dataset.label = 'Thang giá: ' + mode.label;
+  button.title = 'Độ rộng thang giá: ' + mode.label + ' (bấm để đổi)';
+  button.setAttribute('aria-label', button.title);
+}
+
 let divergenceSeries = [], priceDivergenceSeries = [];
 function clearDivergenceLines() {
   divergenceSeries.forEach(s => { try { rsiChart.removeSeries(s); } catch (_) {} });
@@ -1959,6 +2323,29 @@ function findBarAtTime(targetTime, bars) {
     if (d < delta) { delta = d; best = b; }
   }
   return best;
+}
+// Cực trị giá và cực trị RSI có thể nằm ở nến khác mốc thời gian của tín hiệu:
+// dịch điểm vẽ tới đúng nến lân cận để đường chạm đỉnh/đáy nến và nằm trên đường RSI.
+function snapPriceTime(t, price, isBull, bars) {
+  const at = bars.findIndex(b => b.time === nearestTime(t, bars));
+  if (at < 0) return t;
+  const tolerance = Math.abs(price) * 1e-7;
+  for (const step of [0, -1, 1]) {
+    const bar = bars[at + step];
+    if (bar && Math.abs((isBull ? bar.low : bar.high) - price) <= tolerance) return bar.time;
+  }
+  return bars[at].time;
+}
+function snapRsiTime(t, value, rsiData) {
+  const at = rsiData.findIndex(p => p.time === nearestTime(t, rsiData));
+  if (at < 0) return t;
+  let best = rsiData[at], delta = Math.abs(best.value - value);
+  // vùng realtime của indicator rộng 3 nến
+  for (let i = Math.max(0, at - 2); i <= Math.min(rsiData.length - 1, at + 2); i++) {
+    const d = Math.abs(rsiData[i].value - value);
+    if (d < delta - 0.5) { best = rsiData[i]; delta = d; }
+  }
+  return delta <= 1.5 ? best.time : rsiData[at].time;
 }
 function renderRsiDivergences(signals, bars) {
   clearDivergenceLines();
@@ -1996,10 +2383,10 @@ function renderRsiDivergences(signals, bars) {
         color, lineWidth: width, lineStyle,
         priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, pointMarkersVisible: true,
       });
-      series.setData([
-        { time: nearestTime(t1, bars), value: v1 },
-        { time: nearestTime(t2, bars), value: v2 },
-      ]);
+      const r1 = snapRsiTime(t1, v1, rsiData), r2 = snapRsiTime(t2, v2, rsiData);
+      series.setData(r2 > r1
+        ? [{ time: r1, value: v1 }, { time: r2, value: v2 }]
+        : [{ time: nearestTime(t1, bars), value: v1 }, { time: nearestTime(t2, bars), value: v2 }]);
       divergenceSeries.push(series);
     }
 
@@ -2009,10 +2396,10 @@ function renderRsiDivergences(signals, bars) {
         color, lineWidth: width, lineStyle,
         priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, pointMarkersVisible: true,
       });
-      priceLine.setData([
-        { time: nearestTime(t1, bars), value: p1 },
-        { time: nearestTime(t2, bars), value: p2 },
-      ]);
+      const c1 = snapPriceTime(t1, p1, isBull, bars), c2 = snapPriceTime(t2, p2, isBull, bars);
+      priceLine.setData(c2 > c1
+        ? [{ time: c1, value: p1 }, { time: c2, value: p2 }]
+        : [{ time: nearestTime(t1, bars), value: p1 }, { time: nearestTime(t2, bars), value: p2 }]);
       priceDivergenceSeries.push(priceLine);
     } else if (isRealtime) {
       // Line phân kỳ realtime dự phòng khi chỉ có mốc signal_time / price2
@@ -2378,7 +2765,7 @@ function renderRealLines() {
   const pendings = (chartPendingOrders || []).filter(o => String(o.symbol || '').toUpperCase() === curSym);
 
   const makeLine = (opts) => {
-    const { price, type, side, key, payload, label } = opts;
+    const { price, type, side, key, payload } = opts;
     const y = candleSeries.priceToCoordinate(price);
     if (y == null || !Number.isFinite(y)) return;
     const el = document.createElement('div');
@@ -2396,14 +2783,14 @@ function renderRealLines() {
     el.dataset.price = String(price);
     el.dataset.side = side || '';
     const span = document.createElement('span');
-    span.textContent = label;
-    el.appendChild(span);
+    span.className = 'rl-tag';
+    const priceTag = document.createElement('span');
+    priceTag.className = 'rl-price';
+    el.append(span, priceTag);
+    el.title = '#' + ticketId;
+    paintRealLabel(el, key, payload, price);
 
     if (canDragReal) {
-      const prefix = key === 'entry'
-        ? `#${ticketId} ${side} LIMIT `
-        : `#${ticketId} ${isPendingOrder ? 'P-' : ''}${key.toUpperCase()} `;
-
       el.addEventListener('pointerdown', ev => {
         if (realSltpLocked) return;
         ev.preventDefault();
@@ -2415,11 +2802,9 @@ function renderRealLines() {
         });
         activeRealDragItem = {
           el,
-          span,
           payload,
           key,
           ticketId,
-          prefix,
           startPrice: Number(price),
           currentPrice: Number(price),
           startX: ev.clientX,
@@ -2440,63 +2825,104 @@ function renderRealLines() {
     realLineEls.push({ el, type, key });
   };
 
-  const makeEntryMarker = (data, kind, entry, direction, index) => {
-    const y = candleSeries.priceToCoordinate(entry);
-    if (y == null || !Number.isFinite(y)) return;
-    const marker = document.createElement('button');
-    marker.type = 'button';
-    marker.className = 'real-entry-marker ' + (direction === 'BUY' ? 'buy' : 'sell') + (kind === 'pending' ? ' pending' : '');
-    marker.dataset.price = String(entry);
-    marker.dataset.ticket = String(data.ticket ?? data.id ?? '');
-    marker.textContent = direction === 'BUY' ? '▲ BUY' : '▼ SELL';
-    marker.title = 'Xem chi tiết lệnh #' + String(data.ticket ?? data.id ?? '');
-    marker.style.cssText = 'position:absolute;left:' + (10 + (index % 4) * 62) + 'px;top:' + Math.max(2, y - 11) + 'px;z-index:12;padding:3px 6px;border-radius:5px;border:1px solid ' + (direction === 'BUY' ? '#218765' : '#a44758') + ';background:' + (direction === 'BUY' ? 'rgba(18,92,68,.96)' : 'rgba(111,39,54,.96)') + ';color:#fff;font-size:10px;font-weight:800;line-height:14px;cursor:pointer;white-space:nowrap;pointer-events:auto;';
-    marker.addEventListener('click', ev => {
-      ev.preventDefault();
-      ev.stopPropagation();
-      openRealPopup({ kind, data }, ev.clientX, ev.clientY, false);
-    });
-    realOverlay.appendChild(marker);
-    realLineEls.push({ el: marker, type: 'entry-marker', key: 'entry-marker' });
-  };
-
-  positions.forEach((p, index) => {
+  positions.forEach(p => {
     const dir = String(p.direction || '').toUpperCase();
     const ticket = String(p.ticket ?? p.id ?? '');
     const entry = Number(p.entry) || 0;
     const sl = Number(p.sl) || 0;
     const tp = Number(p.tp) || 0;
     if (realEntryVisible && entry > 0) {
-      makeLine({ price: entry, type: 'pos-entry', key: 'entry', side: dir, payload: { kind: 'position', data: p }, label: `#${ticket} ${dir} ENTRY ${entry.toFixed(mt5Digits)}` });
-      makeEntryMarker(p, 'position', entry, dir, index);
+      makeLine({ price: entry, type: 'pos-entry', key: 'entry', side: dir, payload: { kind: 'position', data: p } });
     }
     if (realSlVisible && sl > 0) {
-      makeLine({ price: sl, type: 'pos-sl', key: 'sl', side: dir, payload: { kind: 'position', data: p }, label: `#${ticket} SL ${sl.toFixed(mt5Digits)}` });
+      makeLine({ price: sl, type: 'pos-sl', key: 'sl', side: dir, payload: { kind: 'position', data: p } });
     }
     if (realTpVisible && tp > 0) {
-      makeLine({ price: tp, type: 'pos-tp', key: 'tp', side: dir, payload: { kind: 'position', data: p }, label: `#${ticket} TP ${tp.toFixed(mt5Digits)}` });
+      makeLine({ price: tp, type: 'pos-tp', key: 'tp', side: dir, payload: { kind: 'position', data: p } });
     }
   });
 
-  pendings.forEach((o, index) => {
+  pendings.forEach(o => {
     const dir = String(o.direction || '').toUpperCase();
     const ticket = String(o.ticket ?? o.id ?? '');
     const entry = Number(o.entry ?? o.price ?? o.open_price) || 0;
     const sl = Number(o.sl) || 0;
     const tp = Number(o.tp) || 0;
     if (realEntryVisible && entry > 0) {
-      makeLine({ price: entry, type: 'pend-entry', key: 'entry', side: dir, payload: { kind: 'pending', data: o }, label: `#${ticket} ${dir} LIMIT ${entry.toFixed(mt5Digits)}` });
-      makeEntryMarker(o, 'pending', entry, dir, index + positions.length);
+      makeLine({ price: entry, type: 'pend-entry', key: 'entry', side: dir, payload: { kind: 'pending', data: o } });
     }
     if (realSlVisible && sl > 0) {
-      makeLine({ price: sl, type: 'pend-sl', key: 'sl', side: dir, payload: { kind: 'pending', data: o }, label: `#${ticket} P-SL ${sl.toFixed(mt5Digits)}` });
+      makeLine({ price: sl, type: 'pend-sl', key: 'sl', side: dir, payload: { kind: 'pending', data: o } });
     }
     if (realTpVisible && tp > 0) {
-      makeLine({ price: tp, type: 'pend-tp', key: 'tp', side: dir, payload: { kind: 'pending', data: o }, label: `#${ticket} P-TP ${tp.toFixed(mt5Digits)}` });
+      makeLine({ price: tp, type: 'pend-tp', key: 'tp', side: dir, payload: { kind: 'pending', data: o } });
     }
   });
 
+  spreadRealTags();
   applyLockState();
+}
+
+// Số tiền lãi/lỗ ước tính (chưa gồm phí) nếu giá chạm mức này
+function levelMoney(payload, price) {
+  const d = payload.data;
+  const entry = Number(d.entry ?? d.price ?? d.open_price) || 0;
+  const volume = Number(d.volume ?? d.lots ?? d.lot) || 0;
+  // thông số tick chỉ đúng khi chart đã tải xong đúng mã của lệnh
+  if (!loadedKey || loadedKey.split('|')[0] !== String(d.symbol || '').toUpperCase()) return null;
+  if (!(entry > 0 && volume > 0 && mt5TickSize > 0 && mt5TickValue > 0)) return null;
+  const side = String(d.direction || '').toUpperCase().includes('SELL') ? -1 : 1;
+  return (price - entry) * side / mt5TickSize * mt5TickValue * volume;
+}
+
+function paintRealLabel(el, key, payload, price) {
+  const d = payload.data;
+  const pending = payload.kind === 'pending';
+  const dir = String(d.direction || '').toUpperCase();
+  const volume = Number(d.volume ?? d.lots ?? d.lot) || 0;
+  const signed = v => (v > 0.004 ? '+' : v < -0.004 ? '−' : '') + Math.abs(v).toFixed(2);
+  let name, money = null;
+  if (key === 'entry') {
+    name = dir + (pending ? ' LIMIT' : '') + (volume > 0 ? ' ' + fmtLot(volume) : '');
+    if (!pending && Number.isFinite(Number(d.profit))) money = Number(d.profit);
+  } else {
+    name = key.toUpperCase() + (pending ? ' chờ' : '');
+    // đang kéo Entry của lệnh chờ thì chưa biết mức tiền nên chỉ tính cho SL/TP
+    money = levelMoney(payload, price);
+  }
+  const tag = el.querySelector('.rl-tag');
+  tag.textContent = name;
+  if (money !== null) {
+    const b = document.createElement('b');
+    b.textContent = signed(money);
+    b.className = money > 0.004 ? 'up' : money < -0.004 ? 'down' : '';
+    tag.append(' ', b);
+  }
+  el.querySelector('.rl-price').textContent = formatAxisPrice(price);
+  let scale = 0;
+  try { scale = priceChart.priceScale('right').width(); } catch (_) {}
+  $('priceChart').style.setProperty('--ps-w', (scale > 20 ? Math.round(scale) : 60) + 'px');
+}
+
+// Các mức nằm sát nhau thì xếp nhãn cạnh nhau, không đè lên nhau
+function spreadRealTags() {
+  const placed = [];
+  let priceBottom = -Infinity;
+  realLineEls.map(x => x.el).sort((a, b) => parseFloat(a.style.top) - parseFloat(b.style.top)).forEach(el => {
+    const tag = el.querySelector('.rl-tag');
+    if (!tag) return;
+    const y = parseFloat(el.style.top);
+    // nhãn giá trên thang giá: đẩy xuống nếu chồng nhãn phía trên
+    const priceTop = Math.max(y - 9, priceBottom + 1);
+    el.querySelector('.rl-price').style.top = (priceTop - y + 1) + 'px';
+    priceBottom = priceTop + 18;
+    let left = 6;
+    for (const o of placed.filter(o => Math.abs(o.y - y) < 20).sort((a, b) => a.left - b.left)) {
+      if (left + tag.offsetWidth + 4 > o.left && left < o.right + 4) left = o.right + 4;
+    }
+    tag.style.left = left + 'px';
+    placed.push({ y, left, right: left + tag.offsetWidth });
+  });
 }
 
 function proposeRealLevelChange(payload, key, oldPrice, newPrice) {
@@ -2605,7 +3031,7 @@ function updateRealDragAtClientY(clientY) {
   const price = Math.max(0, Number(rawPrice));
   item.currentPrice = price;
   item.el.dataset.price = String(price);
-  item.span.textContent = item.prefix + price.toFixed(mt5Digits);
+  paintRealLabel(item.el, item.key, item.payload, price);
 }
 
 window.addEventListener('pointermove', ev => {
@@ -2936,9 +3362,17 @@ function syncRealtimeReopenButton() {
 
   const isBuy = String(signal.direction || '').toUpperCase() === 'BUY';
   btn.classList.toggle('sell-mode', !isBuy);
-  $('rtReopenText').textContent =
-    (isBuy ? '▲ BUY' : '▼ SELL') + ' · ' + signal.symbol + ' · ' + signal.timeframe +
-    (rtSignals.length > 1 ? ' (+' + (rtSignals.length - 1) + ') ▴' : '');
+  const more = rtSignals.length - 1;
+  const html = '<span>' + (isBuy ? '▲' : '▼') + '</span><span>' + esc(signal.symbol) + '</span>'
+    + '<span class="rt-tf">' + esc(signal.timeframe) + '</span>'
+    + (more > 0 ? '<span class="rt-more">+' + more + '</span>' : '');
+  const label = $('rtReopenText');
+  if (label.dataset.html !== html) {
+    label.dataset.html = html;
+    label.innerHTML = html;
+    btn.setAttribute('aria-label', 'Tín hiệu realtime ' + (isBuy ? 'BUY ' : 'SELL ') + signal.symbol + ' ' + signal.timeframe
+      + (more > 0 ? ', còn ' + more + ' tín hiệu khác' : ''));
+  }
   btn.classList.add('show');
 }
 
@@ -2955,7 +3389,7 @@ function showRealtimeToast(s, { open = false } = {}) {
     $('priceChart').appendChild(toast);
   }
   // Chỉ dựng lại nội dung khi đổi, tránh mất thao tác chạm sau mỗi lần đồng bộ
-  const sig = signalKey(s) + '#' + total + '#' + digitsFor(s.symbol);
+  const sig = signalKey(s) + '#' + total + '#' + digitsFor(s.symbol) + '#' + s.price2;
   if (toast.dataset.sig !== sig) {
     toast.dataset.sig = sig;
     const isBuy = s.direction === 'BUY';
@@ -2993,7 +3427,7 @@ function showRealtimeToast(s, { open = false } = {}) {
 function renderRealtimeList() {
   $('rtListTitle').textContent = 'TÍN HIỆU REALTIME HÔM NAY (' + rtSignals.length + ')';
   const body = $('rtListBody');
-  const sig = rtSignals.map(s => signalKey(s) + ':' + digitsFor(s.symbol)).join(';');
+  const sig = rtSignals.map(s => signalKey(s) + ':' + digitsFor(s.symbol) + ':' + s.price2).join(';');
   if (body.dataset.sig === sig) return;
   body.dataset.sig = sig;
   const scroll = body.scrollTop;
@@ -3286,10 +3720,26 @@ function openRealtimeDetails(s) {
     ? lotCalc.lot.toFixed(lotCalc.lotDigits) + ' lot (~$' + lotCalc.actualRisk.toFixed(2) + ')'
     : (lotCalc && lotCalc.reason ? lotCalc.reason : 'Chưa đủ thông số MT5');
 
+  const score = Number(target.score);
+  const scoreKnown = Number.isFinite(score) && score > 0;
+  const strength = String(target.strength || '').toUpperCase();
+  const strengthColor = strength === 'STRONG' ? '#27c995' : '#e0a33a';
+  const scorePanel = scoreKnown
+    ? '<div class="rt-dialog-cell" style="grid-column:1/-1"><span>Độ mạnh tín hiệu</span><b style="color:' + strengthColor + '">' + esc(strength || '—') + ' · ' + score.toFixed(0) + '/100</b>'
+      + '<div style="height:7px;background:var(--panel-2,#263044);border-radius:8px;overflow:hidden;margin-top:8px"><div style="height:100%;width:' + Math.max(0,Math.min(100,score)) + '%;background:' + strengthColor + '"></div></div>'
+      + '<small>Ngưỡng STRONG: ' + (Number(target.strong_threshold) > 0 ? Number(target.strong_threshold).toFixed(0) : '—') + '</small></div>'
+      + '<div class="rt-dialog-cell"><span>Chênh lệch RSI</span><b>' + fmtMoney2(target.rsi_diff) + '</b></div>'
+      + '<div class="rt-dialog-cell"><span>Volume ratio</span><b>' + fmtMoney2(target.volume_ratio) + 'x</b></div>'
+      + '<div class="rt-dialog-cell"><span>Điểm rejection</span><b>' + fmtMoney2(target.rejection_score) + '</b></div>'
+      + '<div class="rt-dialog-cell"><span>Trend bonus</span><b>' + Number(target.trend_bonus || 0) + '</b></div>'
+      + '<div class="rt-dialog-cell"><span>Khoảng cách pivot</span><b>' + Number(target.distance_bars || 0) + ' nến</b></div>'
+      + '<div class="rt-dialog-cell"><span>RSI hiện tại</span><b>' + fmtMoney2(target.current_rsi) + '</b></div>'
+    : '';
   $('rtDialogBody').innerHTML =
     '<div class="rt-dialog-direction ' + (isBuy ? 'buy' : 'sell') + '">' + (isBuy ? '▲ BUY' : '▼ SELL') + ' · ' + esc(target.divergence) + '</div>'
     + '<div class="rt-dialog-note">' + esc(target.symbol) + ' / ' + esc(target.timeframe) + ' · RT realtime</div>'
     + '<div class="rt-dialog-grid">'
+    + scorePanel
     + '<div class="rt-dialog-cell"><span>Giá điểm 1</span><b>' + fmtPrice(target.price1, target.symbol) + '</b></div>'
     + '<div class="rt-dialog-cell"><span>Giá điểm 2</span><b>' + fmtPrice(target.price2, target.symbol) + '</b></div>'
     + '<div class="rt-dialog-cell"><span>RSI điểm 1</span><b>' + fmtMoney2(target.rsi1) + '</b></div>'
@@ -3334,18 +3784,104 @@ document.addEventListener('pointerdown', e => {
 $('rtDialogClose').addEventListener('click', () => $('rtSignalDialog').close());
 $('rtDialogOk').addEventListener('click', () => $('rtSignalDialog').close());
 
-function renderSignals(signals, bars) {
-  const list = signals || [];
-  $('signalCount').textContent = list.length + ' tín hiệu';
-  const markers = list.map(s => ({
-    time: nearestTime(Number(s.signal_time), bars),
-    position: s.direction === 'BUY' ? 'belowBar' : 'aboveBar',
-    color: s.direction === 'BUY' ? '#22c58b' : '#f06478',
-    shape: s.direction === 'BUY' ? 'arrowUp' : 'arrowDown',
-    text: s.direction + ' ' + s.divergence + ' ' + s.signal_type,
-  }));
-  candleSeries.setMarkers(bars.length ? markers : []);
+let chartSignalMarkers = [];
+let chartSignalBars = [];
+
+function openChartSignalDetails(signal) {
+  if (!signal) return;
+  const isBuy = String(signal.direction || '').toUpperCase() === 'BUY';
+  const isHist = String(signal.signal_type || '').toUpperCase() === 'HIST';
+  const histUnavailableFields = new Set([
+    'Score', 'Chênh lệch RSI', 'RSI hiện tại', 'Volume ratio',
+    'Điểm rejection', 'Trend bonus', 'Khoảng cách pivot'
+  ]);
+  const rows = [
+    ['Loại tín hiệu', signal.signal_type],
+    ['Phân kỳ', signal.divergence],
+    ['Độ mạnh', signal.strength],
+    ['Score', Number.isFinite(Number(signal.score)) ? Number(signal.score).toFixed(0) + '/100' : null],
+    ['Giá pivot 1', signal.price1 != null ? fmtPrice(signal.price1, signal.symbol) : null],
+    ['Giá pivot 2', signal.price2 != null ? fmtPrice(signal.price2, signal.symbol) : null],
+    ['RSI pivot 1', signal.rsi1 != null ? fmtMoney2(signal.rsi1) : null],
+    ['RSI pivot 2', signal.rsi2 != null ? fmtMoney2(signal.rsi2) : null],
+    ['Chênh lệch RSI', signal.rsi_diff != null ? fmtMoney2(signal.rsi_diff) : null],
+    ['RSI hiện tại', signal.current_rsi != null ? fmtMoney2(signal.current_rsi) : null],
+    ['Volume ratio', signal.volume_ratio != null ? fmtMoney2(signal.volume_ratio) + 'x' : null],
+    ['Điểm rejection', signal.rejection_score != null ? fmtMoney2(signal.rejection_score) : null],
+    ['Trend bonus', signal.trend_bonus],
+    ['Khoảng cách pivot', signal.distance_bars != null ? signal.distance_bars + ' nến' : null],
+    ['Thời điểm', signal.signal_time ? signalTimeText(signal) : null],
+  ].filter(([label, value]) => {
+    if (value === null || value === undefined || String(value).trim() === '') return false;
+    // Các giá trị HIST chưa được EA cung cấp đang bị định dạng thành chuỗi
+    // như "0/100", "0.00x" hoặc "0 nến"; đọc phần số đầu để nhận diện đúng.
+    const numericValue = typeof value === 'number' ? value : Number.parseFloat(String(value).replace(',', '.'));
+    if (isHist && histUnavailableFields.has(label) && Number.isFinite(numericValue) && numericValue === 0) return false;
+    return true;
+  });
+  $('rtDialogBody').innerHTML =
+    '<div class="rt-dialog-direction ' + (isBuy ? 'buy' : 'sell') + '">' + (isBuy ? '▲ BUY' : '▼ SELL') + ' · ' + esc(signal.divergence || '—') + '</div>'
+    + '<div class="rt-dialog-note">' + esc(signal.symbol || '—') + ' / ' + esc(signal.timeframe || '—') + ' · ' + esc(signal.signal_type || 'Signal') + '</div>'
+    + '<div class="rt-dialog-grid">' + rows.map(([label, value]) =>
+      '<div class="rt-dialog-cell"><span>' + esc(label) + '</span><b>' + esc(value) + '</b></div>'
+    ).join('') + '</div>';
+  const title = $('rtSignalDialog').querySelector('.rt-dialog-head strong');
+  if (title) title.textContent = 'CHI TIẾT TÍN HIỆU';
+  if (!$('rtSignalDialog').open) $('rtSignalDialog').showModal();
 }
+
+function renderSignals(signals, bars) {
+  const list = Array.isArray(signals) ? signals : [];
+  chartSignalBars = bars || [];
+  chartSignalMarkers = list.map(signal => ({
+    signal,
+    time: nearestTime(Number(signal.signal_time), chartSignalBars),
+  })).filter(item => item.time != null);
+  $('signalCount').textContent = list.length + ' tín hiệu';
+  const markers = chartSignalMarkers.map(({ signal, time }) => ({
+    time,
+    position: signal.direction === 'BUY' ? 'belowBar' : 'aboveBar',
+    color: signal.direction === 'BUY' ? '#22c58b' : '#f06478',
+    shape: signal.direction === 'BUY' ? 'arrowUp' : 'arrowDown',
+    text: signal.direction + ' ' + signal.divergence + ' ' + signal.signal_type,
+  }));
+  candleSeries.setMarkers(chartSignalBars.length ? markers : []);
+}
+
+// Bắt chạm trực tiếp trên vùng chart: Lightweight Charts không đảm bảo
+// marker click được nhận ổn định trên mọi phiên bản Safari/iOS.
+const chartTouchHost = $('priceChart');
+let chartSignalPointerStart = null;
+// popup RT, nút TRADE, phiếu lệnh, bảng D1... đều nằm trong #priceChart: chỉ nhận chạm trên chính biểu đồ
+const isChartSurface = target => !!(target && target.closest && target.closest('.tv-lightweight-charts'));
+chartTouchHost.addEventListener('pointerdown', event => {
+  chartSignalPointerStart = null;
+  if (event.pointerType === 'mouse' && event.button !== 0) return;
+  if (!isChartSurface(event.target)) return;
+  chartSignalPointerStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
+}, { passive: true });
+chartTouchHost.addEventListener('pointerup', event => {
+  const start = chartSignalPointerStart;
+  chartSignalPointerStart = null;
+  if (!start || start.id !== event.pointerId || !chartSignalMarkers.length) return;
+  // Bỏ qua thao tác kéo/di chuyển biểu đồ.
+  if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12) return;
+  const rect = chartTouchHost.getBoundingClientRect();
+  const x = event.clientX - rect.left;
+  const y = event.clientY - rect.top;
+  // Chỉ nhận thao tác trong vùng vẽ nến, không nhận trên toolbar/panel D1.
+  if (x < 0 || y < 0 || x > rect.width || y > rect.height) return;
+  const matches = chartSignalMarkers.map(item => ({
+    ...item,
+    x: priceChart.timeScale().timeToCoordinate(item.time),
+  })).filter(item => Number.isFinite(item.x))
+    .map(item => ({ ...item, distance: Math.abs(item.x - x) }))
+    .filter(item => item.distance <= 30)
+    .sort((a, b) => a.distance - b.distance);
+  if (!matches.length) return;
+  openChartSignalDetails(matches[0].signal);
+}, { passive: true });
+chartTouchHost.addEventListener('pointercancel', () => { chartSignalPointerStart = null; }, { passive: true });
 
 setInterval(expireOldRealtimeSignal, 15000); // qua 00:00 GMT+7 thì tự gỡ
 
@@ -3530,6 +4066,7 @@ let liveTick = null, liveBar = null, loadedKey = '', loadSeq = 0, appliedSeq = 0
 
 function applyLiveTick() {
   const t = liveTick, symbol = $('symbol').value, tf = $('tf').value;
+  if (t && t.symbol === symbol) updateD1PanelFromTick(t);
   if (!t || !liveBar || t.symbol !== symbol || loadedKey !== symbol + '|' + tf) return;
   if (!(t.bid > 0) || !(t.time_msc > 0)) return;
   const sec = { M1: 60, M5: 300, M15: 900, M30: 1800, H1: 3600, H4: 14400, D1: 86400 }[tf];
@@ -3569,6 +4106,18 @@ function ensureD1Option(available) {
   if (available && !option) select.add(new Option('D1', 'D1'));
   else if (!available && option) option.remove();
 }
+async function refreshD1Panel() {
+  if (!apiAccessGranted || document.hidden) return;
+  const symbol = $('symbol').value;
+  try {
+    const r = await apiFetch(API_BASE + '/api/chart/data?symbol=' + encodeURIComponent(symbol) + '&timeframe=D1&limit=10', { cache: 'no-store' });
+    if (!r.ok) return;
+    const d = await r.json();
+    if ($('symbol').value !== symbol || !Array.isArray(d.candles)) return;
+    setD1PanelCandles(d.candles);
+  } catch (_) {}
+}
+
 async function syncD1Option() {
   if (!apiAccessGranted) return;
   const symbol = $('symbol').value;
@@ -3578,6 +4127,7 @@ async function syncD1Option() {
     const d = await r.json();
     if ($('symbol').value !== symbol || !Array.isArray(d.candles)) return;
     const available = d.candles.length > 0;
+    setD1PanelCandles(d.candles);
     const wasD1 = $('tf').value === 'D1';
     ensureD1Option(available);
     if (!available && wasD1) {
@@ -3675,6 +4225,7 @@ async function load(forceNetwork = false) {
     }
     // Chỉ cho đặt lệnh khi giá và thông số hợp đồng lấy từ server (không phải cache)
     if (!fromCache) loadedKey = cacheKey;
+    scheduleTradeHistory();
 
     rememberBrokerOffset(data.broker_offset_sec);
     renderSignals(data.signals || [], bars);
@@ -3901,6 +4452,7 @@ function renderChartPositions(positions, pendingOrders = []) {
   const rows = Array.isArray(positions) ? positions : [];
   const pendingRows = Array.isArray(pendingOrders) ? pendingOrders : [];
   chartOpenPositions = rows; chartPendingOrders = pendingRows;
+  lockForNewOrders(rows, pendingRows);
   $('positionCount').textContent = String(rows.length + pendingRows.length);
   $('openPositionsMeta').textContent = rows.length + ' vị thế';
   $('pendingOrdersMeta').textContent = pendingRows.length + ' lệnh chờ';
@@ -3930,6 +4482,44 @@ function renderChartPositions(positions, pendingOrders = []) {
   renderRealLines();
 }
 
+function syncSymbolOptionsFromScanStatus(scanStatus) {
+  const scan = (Array.isArray(scanStatus) ? scanStatus : []).find(
+    item => String(item.component || '').toUpperCase() === 'AI-OOP-V8'
+  );
+  // Chỉ áp dụng danh sách mới khi trạng thái scan còn tươi; nếu EA mất kết nối,
+  // giữ nguyên dropdown hiện tại thay vì ẩn nhầm toàn bộ symbol.
+  if (!scan || Number(scan.age_seconds) > 30) return;
+
+  const symbols = [...new Set((Array.isArray(scan.symbols) ? scan.symbols : [])
+    .map(item => String(item || '').trim().split(/\s+/)[0].toUpperCase())
+    .filter(Boolean))];
+  const select = $('symbol');
+  const current = String(select.value || '').toUpperCase();
+  const signature = symbols.join('|');
+  if (select.dataset.scanSymbols === signature) return;
+
+  select.dataset.scanSymbols = signature;
+  select.replaceChildren();
+  if (!symbols.length) {
+    select.add(new Option('Không có symbol theo dõi', ''));
+    select.disabled = true;
+    if (current) {
+      $('chartTitle').textContent = 'Không có symbol theo dõi';
+      $('feedState').textContent = 'Hãy bật lại symbol trong Market Watch/EA trên MT5.';
+    }
+    return;
+  }
+
+  select.disabled = false;
+  symbols.forEach(symbol => select.add(new Option(symbol, symbol)));
+  if (!symbols.includes(current)) {
+    select.value = symbols[0];
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  } else {
+    select.value = current;
+  }
+}
+
 async function refreshChartPositions() {
   if (!apiAccessGranted || activeRealDragItem || pendingSltpChange || pendingPendingChange) return;
   try {
@@ -3938,6 +4528,7 @@ async function refreshChartPositions() {
     const d = await r.json();
     rememberDigits(d.symbol_digits);
     rememberBrokerOffset(d.broker_offset_sec);
+    syncSymbolOptionsFromScanStatus(d.scan_status);
     if (Array.isArray(d.today_signals)) applyRealtimeList(d.today_signals);
     const openList = Array.isArray(d.mt5_positions) ? d.mt5_positions : [];
     const pendingList = Array.isArray(d.mt5_pending_orders) ? d.mt5_pending_orders : [];
@@ -3949,6 +4540,7 @@ async function refreshChartPositions() {
     }
     chartMt5Accounts = Array.isArray(d.mt5_accounts) ? d.mt5_accounts : [];
     renderChartPositions(openList, pendingList);
+    setTradeHistory(d.real_history);
     if (!closingIds.size && !cancelingIds.size) {
       $('positionsUpdated').textContent = 'Đồng bộ ' + new Date().toLocaleTimeString('vi-VN') + ' · ' + openList.length + ' vị thế mở · ' + pendingList.length + ' lệnh chờ' + (snapshotAge !== null ? (snapshotAge > 15 ? ' · Dữ liệu MT5 cũ ' + snapshotAge + 's' : ' · MT5 ' + snapshotAge + 's') : ' · Chưa nhận snapshot MT5');
     }
@@ -3986,30 +4578,53 @@ async function refreshEmergencyModalWarning() {
 }
 $('settingsButton').addEventListener('click', () => { refreshApiKeyBox(); syncAskLineToggle(); calcLot(); $('tradeSettingsDialog').showModal(); refreshCommissionInfo(); refreshEmergencyModalWarning(); });
 
-const tradePanel = document.querySelector('.chart-overlay-bottom');
+const tradePanel = document.querySelector('.order-ticket');
 const tradePanelToggle = $('tradePanelToggle');
 function setTradePanelVisible(visible) {
   tradePanel.classList.toggle('trade-panel-collapsed', !visible);
-  tradePanelToggle.textContent = 'TRADE';
+  $('priceChart').classList.toggle('has-ticket', visible);
   tradePanelToggle.setAttribute('aria-expanded', visible ? 'true' : 'false');
-  tradePanelToggle.title = visible ? 'Thu gọn bảng lệnh' : 'Hiện bảng lệnh';
-  if (!visible) {
-    tradePanel.style.removeProperty('height');
-    tradePanel.style.removeProperty('flex');
-  } else {
-    try {
-      const savedHeight = Number(localStorage.getItem('chartLotPanelHeight'));
-      if (Number.isFinite(savedHeight) && savedHeight >= 84) setLotHeight(savedHeight);
-    } catch (_) {}
+  tradePanelToggle.title = visible ? 'Đóng phiếu lệnh' : 'Mở phiếu lệnh';
+  if (visible) {
     void syncEaSettings();
     void syncSymbolCommission($('symbol').value);
   }
-  try { localStorage.setItem('chartTradePanelVisible', visible ? '1' : '0'); } catch (_) {}
-  requestAnimationFrame(() => {
-    applyChartDimensions();
-    if (priceChart && priceChart.timeScale) priceChart.timeScale().applyOptions({ rightOffset: 10 });
-  });
+  requestAnimationFrame(() => { fitChartAboveTicket(); setLevelLines(); renderRealLines(); renderAskLine(); });
 }
+
+// Đẩy vùng giá lên trên phiếu lệnh để nến và các đường SL/TP không bị che
+let ticketMargin = '';
+function fitChartAboveTicket() {
+  const open = !tradePanel.classList.contains('trade-panel-collapsed');
+  const height = $('priceChart').clientHeight - (priceChart.timeScale().height() || 26);
+  // khi mở rộng phiếu lệnh chỉ chừa chỗ tối đa gần một nửa chart
+  const bottom = open && height > 0 ? Math.min(0.46, (tradePanel.offsetHeight + 16) / height) : 0.1;
+  const margins = { top: open ? 0.14 : 0.2, bottom: Math.round(bottom * 100) / 100 };
+  const key = margins.top + '|' + margins.bottom;
+  if (key === ticketMargin) return;
+  ticketMargin = key;
+  priceChart.priceScale('right').applyOptions({ scaleMargins: margins });
+  requestAnimationFrame(syncChartPriceOverlays);
+}
+
+function initOrderTicket() {
+  const more = $('ticketMore');
+  const setExpanded = value => {
+    tradePanel.classList.toggle('expanded', value);
+    more.setAttribute('aria-expanded', value ? 'true' : 'false');
+    try { localStorage.setItem('chartTicketExpanded', value ? '1' : '0'); } catch (_) {}
+  };
+  try { setExpanded(localStorage.getItem('chartTicketExpanded') === '1'); } catch (_) {}
+  more.addEventListener('click', () => setExpanded(!tradePanel.classList.contains('expanded')));
+  $('ticketClose').addEventListener('click', () => setTradePanelVisible(false));
+  // thao tác trên phiếu lệnh không truyền xuống chart
+  for (const type of ['pointerdown', 'mousedown', 'click', 'dblclick', 'wheel', 'touchstart', 'touchmove']) {
+    tradePanel.addEventListener(type, e => e.stopPropagation(), { passive: true });
+  }
+  new ResizeObserver(fitChartAboveTicket).observe(tradePanel);
+  new ResizeObserver(fitChartAboveTicket).observe($('priceChart'));
+}
+initOrderTicket();
 setTradePanelVisible(false);
 async function verifyEmergencyBeforeTradePanel() {
   try {
@@ -4176,6 +4791,7 @@ $('closeStatsDialog').addEventListener('click', () => $('statsDialog').close());
 $('statsDialog').addEventListener('click', e => { if (e.target === $('statsDialog')) $('statsDialog').close(); });
 
 function setLevelLines() {
+  syncTradeTiles();
   const mode = $('orderMode').value;
   for (const key of ['entry', 'sl', 'tp']) {
     const line = dragLevels[key];
@@ -4193,7 +4809,351 @@ function setLevelLines() {
   }
 }
 
+// ===== Lịch sử giao dịch trên chart (kiểu MT5) =====
+const TH_STORAGE = { show: 'chartTradeHistoryVisible', lines: 'chartTradeHistoryLines', profit: 'chartTradeHistoryProfit' };
+const tradeHistoryOpt = (() => {
+  const read = (key, fallback) => {
+    try { const v = localStorage.getItem(key); return v === null ? fallback : v === '1'; } catch (_) { return fallback; }
+  };
+  return { show: read(TH_STORAGE.show, false), lines: read(TH_STORAGE.lines, true), profit: read(TH_STORAGE.profit, false) };
+})();
+const TH_BUY = '#3d8bff', TH_SELL = '#ff5252';
+let tradeHistoryRows = [];
+let tradeHistoryHits = [];
+let tradeHistoryRaf = 0;
+let tradeHistoryCanvas = null, tradeHistoryTip = null;
+
+function setTradeHistory(rows) {
+  tradeHistoryRows = Array.isArray(rows) ? rows : [];
+  scheduleTradeHistory();
+}
+
+function scheduleTradeHistory() {
+  if (!tradeHistoryCanvas || tradeHistoryRaf) return;
+  tradeHistoryRaf = requestAnimationFrame(() => { tradeHistoryRaf = 0; drawTradeHistory(); });
+}
+
+// Vị trí cây nến chứa thời điểm t; -1 nếu t trước nến đầu tiên đang tải
+function barIndexAt(bars, t) {
+  let lo = 0, hi = bars.length - 1, found = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (Number(bars[mid].time) <= t) { found = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  return found;
+}
+
+// Chuyển lịch sử + vị thế đang mở của mã hiện tại thành các cặp điểm vào/ra
+function tradesForSymbol(symbol) {
+  const same = p => String(p.symbol || '').toUpperCase() === symbol;
+  const side = p => String(p.direction || '').toUpperCase().includes('SELL') ? 'SELL' : 'BUY';
+  const closed = tradeHistoryRows.filter(same).map(p => {
+    const full = Number(p.close_price) > 0;
+    return {
+      side: side(p), ticket: p.ticket ?? p.id, volume: Number(p.volume) || 0,
+      profit: Number(p.profit) || 0, outcome: String(p.outcome || ''),
+      sl: Number(p.sl) || 0, tp: Number(p.tp) || 0, closedAt: Number(p.closed_at) || 0,
+      openTime: full ? Number(p.opened_at) || 0 : 0, openPrice: full ? Number(p.entry) || 0 : 0,
+      // Dữ liệu EA cũ: chỉ có giá đóng, nằm trong trường entry
+      closeTime: Number(p.closed_at) || 0, closePrice: full ? Number(p.close_price) : Number(p.entry) || 0,
+    };
+  });
+  const open = (chartOpenPositions || []).filter(same).map(p => ({
+    side: side(p), ticket: p.ticket ?? p.id, volume: Number(p.volume) || 0,
+    profit: Number(p.profit) || 0, outcome: 'OPEN', sl: Number(p.sl) || 0, tp: Number(p.tp) || 0,
+    openTime: Number(p.opened_at) || 0, openPrice: Number(p.entry) || 0, closeTime: 0, closePrice: 0,
+  }));
+  return closed.concat(open);
+}
+
+function drawTradeArrow(ctx, x, y, pointRight, color) {
+  // mũi nhọn chạm đúng vị trí giá, giống mũi tên lịch sử của MT5
+  const d = pointRight ? -1 : 1;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + d * 10, y - 6);
+  ctx.lineTo(x + d * 10, y + 6);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(255,255,255,.85)';
+  ctx.stroke();
+}
+
+function drawTradeHistory() {
+  const canvas = tradeHistoryCanvas;
+  if (!canvas) return;
+  tradeHistoryHits = [];
+  const host = $('priceChart');
+  const width = host.clientWidth, height = host.clientHeight, ratio = window.devicePixelRatio || 1;
+  if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  if (!tradeHistoryOpt.show) { hideTradeTip(); closeTradeDetail(); return; }
+
+  const symbol = String($('symbol').value || '').toUpperCase();
+  // Không vẽ khi nến trên chart vẫn là của mã khác
+  if (!loadedKey || loadedKey.split('|')[0] !== symbol) { hideTradeTip(); return; }
+  const bars = candleSeries.data() || [];
+  if (!bars.length) return;
+
+  const timeScale = priceChart.timeScale();
+  const plotWidth = timeScale.width() || width;
+  const plotHeight = height - (timeScale.height() || 0);
+  const point = (time, price) => {
+    if (!(time > 0) || !(price > 0)) return null;
+    const i = barIndexAt(bars, time);
+    if (i < 0) return null;
+    const x = timeScale.timeToCoordinate(bars[i].time), y = candleSeries.priceToCoordinate(price);
+    return x == null || y == null ? null : { x, y };
+  };
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, plotWidth, plotHeight);
+  ctx.clip();
+  const trades = tradesForSymbol(symbol).map(t => ({ t, a: point(t.openTime, t.openPrice), b: point(t.closeTime, t.closePrice) }));
+
+  // lệnh đang xem chi tiết: đường nối đậm và khoanh tròn hai đầu
+  const picked = trades.find(x => tradeKey(x.t) === tradeDetailKeys[tradeDetailIndex]);
+  if (picked) {
+    ctx.strokeStyle = picked.t.side === 'BUY' ? TH_BUY : TH_SELL;
+    ctx.lineWidth = 2.5;
+    if (picked.a && picked.b) { ctx.beginPath(); ctx.moveTo(picked.a.x, picked.a.y); ctx.lineTo(picked.b.x, picked.b.y); ctx.stroke(); }
+    ctx.lineWidth = 1.5;
+    for (const [pt, dx] of [[picked.a, -5], [picked.b, 5]]) {
+      if (!pt) continue;
+      ctx.beginPath(); ctx.arc(pt.x + dx, pt.y, 12, 0, Math.PI * 2); ctx.strokeStyle = '#fff'; ctx.stroke();
+    }
+  }
+
+  if (tradeHistoryOpt.lines) {
+    ctx.setLineDash([4, 3]);
+    ctx.lineWidth = 1.4;
+    for (const { t, a, b } of trades) {
+      if (!a || !b) continue;
+      ctx.strokeStyle = t.side === 'BUY' ? TH_BUY : TH_SELL;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+
+  ctx.font = '600 11px system-ui, sans-serif';
+  ctx.textBaseline = 'middle';
+  for (const { t, a, b } of trades) {
+    const isBuy = t.side === 'BUY';
+    if (a) {
+      drawTradeArrow(ctx, a.x, a.y, true, isBuy ? TH_BUY : TH_SELL);
+      tradeHistoryHits.push({ x: a.x - 5, y: a.y, trade: t });
+    }
+    if (b) {
+      // lệnh đóng ngược chiều lệnh mở nên đổi màu
+      drawTradeArrow(ctx, b.x, b.y, false, isBuy ? TH_SELL : TH_BUY);
+      tradeHistoryHits.push({ x: b.x + 5, y: b.y, trade: t });
+      if (tradeHistoryOpt.profit) {
+        const text = (t.profit > 0 ? '+' : '') + t.profit.toFixed(2);
+        const w = ctx.measureText(text).width + 8;
+        ctx.fillStyle = 'rgba(8,15,27,.85)';
+        ctx.fillRect(b.x + 13, b.y - 9, w, 18);
+        ctx.fillStyle = t.profit >= 0 ? '#27c995' : '#f06b7e';
+        ctx.fillText(text, b.x + 17, b.y + 0.5);
+      }
+    }
+  }
+  ctx.restore();
+  if (tradeDetailKeys.length) renderTradeDetail(trades.map(x => x.t));
+}
+
+const tradeKey = t => String(t.ticket) + '|' + (t.outcome === 'OPEN' ? 'open' : t.closedAt);
+let tradeDetailCard = null, tradeDetailKeys = [], tradeDetailIndex = 0;
+
+function closeTradeDetail() {
+  if (!tradeDetailKeys.length) return;
+  tradeDetailKeys = [];
+  tradeDetailIndex = 0;
+  tradeDetailCard.classList.remove('show');
+  tradeDetailCard.dataset.html = '';
+  scheduleTradeHistory();
+}
+
+function renderTradeDetail(trades) {
+  const list = tradeDetailKeys.map(k => trades.find(t => tradeKey(t) === k));
+  const t = list[tradeDetailIndex];
+  if (!t) { closeTradeDetail(); return; }
+  const symbol = $('symbol').value;
+  const price = v => v > 0 ? fmtPrice(v, symbol) : '—';
+  const time = v => v > 0 ? formatGmt7FullTime(v).replace(' GMT+7', '') : '—';
+  const isOpen = t.outcome === 'OPEN';
+  const color = t.side === 'BUY' ? TH_BUY : TH_SELL;
+  const status = isOpen ? 'Đang mở' : t.outcome === 'TP' ? 'Chạm TP' : t.outcome === 'SL' ? 'Chạm SL' : 'Đã đóng';
+  let duration = '';
+  if (t.openTime > 0 && t.closedAt >= t.openTime && !isOpen) {
+    const min = Math.floor((t.closedAt - t.openTime) / 60);
+    duration = 'Giữ lệnh ' + (min >= 1440 ? Math.floor(min / 1440) + ' ngày ' : '') + (min >= 60 ? Math.floor(min % 1440 / 60) + ' giờ ' : '') + (min % 60) + ' phút';
+  }
+  const move = t.openPrice > 0 && t.closePrice > 0 ? (t.closePrice - t.openPrice) * (t.side === 'BUY' ? 1 : -1) : null;
+  const html =
+    '<div class="td-head"><b>' + t.side + ' ' + esc(fmtLot(t.volume)) + '</b><span>' + esc(symbol) + ' · #' + esc(t.ticket) + '</span>'
+    + '<strong style="color:' + (t.profit >= 0 ? '#27c995' : '#f06b7e') + '">' + (t.profit > 0 ? '+' : '') + esc(fmtMoney2(t.profit)) + '</strong>'
+    + '<button type="button" data-act="close" aria-label="Đóng">✕</button></div>'
+    + '<div class="td-grid"><i></i><em class="h">Giá</em><em class="h">Thời gian (GMT+7)</em>'
+    + '<i>Vào</i><em>' + price(t.openPrice) + '</em><em>' + time(t.openTime) + '</em>'
+    + '<i>Đóng</i><em>' + price(t.closePrice) + '</em><em>' + (isOpen ? 'đang mở' : time(t.closedAt)) + '</em>'
+    + '<i>SL</i><em>' + price(t.sl) + '</em><em></em><i>TP</i><em>' + price(t.tp) + '</em><em></em></div>'
+    + '<div class="td-foot"><span>' + status + (move === null ? '' : ' · ' + (move >= 0 ? '+' : '−') + fmtPrice(Math.abs(move), symbol) + ' giá') + '</span><span>' + duration + '</span></div>'
+    + (tradeDetailKeys.length > 1
+      ? '<div class="td-nav"><button type="button" data-act="prev" aria-label="Lệnh trước">‹</button><span>Lệnh ' + (tradeDetailIndex + 1) + '/' + tradeDetailKeys.length + ' tại điểm này</span><button type="button" data-act="next" aria-label="Lệnh sau">›</button></div>'
+      : '');
+  tradeDetailCard.style.setProperty('--c', color);
+  // chỉ dựng lại khi đổi để không mất thao tác chạm
+  if (tradeDetailCard.dataset.html !== html) {
+    tradeDetailCard.dataset.html = html;
+    tradeDetailCard.innerHTML = html;
+  }
+  tradeDetailCard.classList.add('show');
+}
+
+function pickTradeAt(x, y, radius) {
+  const near = tradeHistoryHits
+    .map(h => ({ trade: h.trade, d: Math.hypot(h.x - x, h.y - y) }))
+    .filter(h => h.d <= radius)
+    .sort((a, b) => a.d - b.d);
+  const keys = [...new Set(near.map(h => tradeKey(h.trade)))];
+  if (!keys.length) { closeTradeDetail(); return; }
+  tradeDetailKeys = keys;
+  tradeDetailIndex = 0;
+  hideTradeTip();
+  drawTradeHistory();
+}
+
+function initTradeDetail(host) {
+  tradeDetailCard = document.createElement('div');
+  tradeDetailCard.id = 'tradeDetail';
+  tradeDetailCard.setAttribute('role', 'dialog');
+  tradeDetailCard.setAttribute('aria-label', 'Chi tiết lệnh');
+  host.appendChild(tradeDetailCard);
+  for (const type of ['pointerdown', 'pointerup', 'click', 'dblclick', 'wheel', 'touchstart', 'touchmove']) {
+    tradeDetailCard.addEventListener(type, e => e.stopPropagation(), { passive: true });
+  }
+  tradeDetailCard.addEventListener('click', e => {
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (!act) return;
+    if (act === 'close') { closeTradeDetail(); return; }
+    const n = tradeDetailKeys.length;
+    tradeDetailIndex = (tradeDetailIndex + (act === 'next' ? 1 : n - 1)) % n;
+    drawTradeHistory();
+  });
+  // Chỉ tính là "nhấn" khi ngón tay gần như không di chuyển, để kéo chart không mở thẻ
+  let down = null, swallowClickUntil = 0;
+  host.addEventListener('click', e => {
+    if (Date.now() < swallowClickUntil && e.target.closest('.real-line')) { swallowClickUntil = 0; e.stopPropagation(); }
+  }, true);
+  host.addEventListener('pointerdown', e => {
+    down = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY, at: Date.now() } : null;
+  }, true);
+  host.addEventListener('pointerup', e => {
+    const start = down;
+    down = null;
+    if (!start || !tradeHistoryOpt.show) return;
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8 || Date.now() - start.at > 700) return;
+    if (e.target.closest('button, .order-ticket, #tradeDetail, .real-entry-marker, .rt-signal-toast')) return;
+    const rect = host.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top, radius = e.pointerType === 'mouse' ? 14 : 24;
+    if (e.target.closest('.real-line')) {
+      // Đường lệnh đang mở giữ thao tác cũ, trừ khi ngón tay trúng mũi tên của lệnh đã đóng
+      if (!tradeHistoryHits.some(h => h.trade.outcome !== 'OPEN' && Math.hypot(h.x - x, h.y - y) <= radius)) return;
+      swallowClickUntil = Date.now() + 500;
+    }
+    pickTradeAt(x, y, radius);
+  }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTradeDetail(); });
+}
+
+function hideTradeTip() {
+  if (tradeHistoryTip) tradeHistoryTip.style.display = 'none';
+}
+
+function showTradeTip(pointer) {
+  if (!pointer || !tradeHistoryOpt.show || tradeDetailKeys.length) { hideTradeTip(); return; }
+  const near = tradeHistoryHits
+    .map(h => ({ ...h, d: Math.hypot(h.x - pointer.x, h.y - pointer.y) }))
+    .filter(h => h.d <= 14)
+    .sort((a, b) => a.d - b.d);
+  const unique = [...new Map(near.map(h => [h.trade, h])).keys()];
+  if (!unique.length) { hideTradeTip(); return; }
+  const symbol = $('symbol').value;
+  const price = v => v > 0 ? fmtPrice(v, symbol) : '—';
+  const blocks = unique.slice(0, 3).map(t => {
+    const isOpen = t.outcome === 'OPEN';
+    return '<div><b style="color:' + (t.side === 'BUY' ? TH_BUY : TH_SELL) + '">' + t.side + ' ' + esc(fmtLot(t.volume)) + '</b> #' + esc(t.ticket)
+      + '<br>Vào ' + price(t.openPrice) + (isOpen ? ' · đang mở' : ' → Đóng ' + price(t.closePrice))
+      + (!isOpen && t.outcome && t.outcome !== 'CLOSED' ? ' (' + esc(t.outcome) + ')' : '')
+      + '<br><b style="color:' + (t.profit >= 0 ? '#27c995' : '#f06b7e') + '">' + (t.profit > 0 ? '+' : '') + esc(fmtMoney2(t.profit)) + '</b></div>';
+  });
+  if (unique.length > 3) blocks.push('<div>+' + (unique.length - 3) + ' lệnh khác</div>');
+  const tip = tradeHistoryTip, host = $('priceChart');
+  tip.innerHTML = blocks.join('');
+  tip.style.display = 'block';
+  const x = Math.min(pointer.x + 14, host.clientWidth - tip.offsetWidth - 6);
+  let y = pointer.y + 14;
+  if (y + tip.offsetHeight > host.clientHeight - 6) y = pointer.y - tip.offsetHeight - 14;
+  tip.style.left = Math.max(6, x) + 'px';
+  tip.style.top = Math.max(6, y) + 'px';
+}
+
+function setTradeHistoryOption(name, value) {
+  tradeHistoryOpt[name] = Boolean(value);
+  try { localStorage.setItem(TH_STORAGE[name], value ? '1' : '0'); } catch (_) {}
+  syncTradeHistoryControls();
+  scheduleTradeHistory();
+}
+
+function syncTradeHistoryControls() {
+  const btn = $('tradeHistoryButton');
+  btn.classList.toggle('active', tradeHistoryOpt.show);
+  btn.setAttribute('aria-pressed', String(tradeHistoryOpt.show));
+  $('showTradeHistory').checked = tradeHistoryOpt.show;
+  $('showTradeHistoryLines').checked = tradeHistoryOpt.lines;
+  $('showTradeHistoryProfit').checked = tradeHistoryOpt.profit;
+  $('showTradeHistoryLines').disabled = !tradeHistoryOpt.show;
+  $('showTradeHistoryProfit').disabled = !tradeHistoryOpt.show;
+}
+
+function initTradeHistory() {
+  const host = $('priceChart');
+  tradeHistoryCanvas = document.createElement('canvas');
+  tradeHistoryCanvas.id = 'tradeHistoryCanvas';
+  tradeHistoryTip = document.createElement('div');
+  tradeHistoryTip.id = 'tradeHistoryTip';
+  host.append(tradeHistoryCanvas, tradeHistoryTip);
+
+  $('tradeHistoryButton').addEventListener('click', () => {
+    setTradeHistoryOption('show', !tradeHistoryOpt.show);
+    if (tradeHistoryOpt.show) void refreshChartPositions();
+  });
+  $('showTradeHistory').addEventListener('change', e => setTradeHistoryOption('show', e.target.checked));
+  $('showTradeHistoryLines').addEventListener('change', e => setTradeHistoryOption('lines', e.target.checked));
+  $('showTradeHistoryProfit').addEventListener('change', e => setTradeHistoryOption('profit', e.target.checked));
+  $('symbol').addEventListener('change', () => { hideTradeTip(); closeTradeDetail(); scheduleTradeHistory(); });
+  initTradeDetail(host);
+  priceChart.subscribeCrosshairMove(param => showTradeTip(param && param.point));
+  new ResizeObserver(scheduleTradeHistory).observe(host);
+  // Kéo/zoom thang giá không phát sự kiện riêng
+  for (const type of ['wheel', 'pointerup', 'dblclick', 'touchend']) {
+    host.addEventListener(type, () => setTimeout(scheduleTradeHistory, 60), { passive: true });
+  }
+  setInterval(() => { if (tradeHistoryOpt.show && !document.hidden) scheduleTradeHistory(); }, 500);
+  syncTradeHistoryControls();
+  scheduleTradeHistory();
+}
+
 function syncChartPriceOverlays() {
+  scheduleTradeHistory();
   if (!activeFormDragKey) setLevelLines();
   renderAskLine();
   if (!activeRealDragItem) {
@@ -4394,7 +5354,25 @@ function calculateEaLot(symbol, slDistance, targetRiskMoney) {
   };
 }
 
+function setSubmitLot(text) {
+  $('sendBuy').dataset.lot = text;
+  $('sendSell').dataset.lot = text;
+}
+
+// Ô Entry / SL / TP trên bảng lệnh luôn hiện đúng giá của đường tương ứng
+function syncTradeTiles() {
+  const pending = $('orderMode').value === 'PENDING';
+  for (const [box, input, out] of [['showEntry', 'entryPrice', 'tpValEntry'], ['showSL', 'slPrice', 'tpValSl'], ['showTP', 'tpPrice', 'tpValTp']]) {
+    const value = Number($(input).value);
+    let text = 'Tắt';
+    if (box === 'showEntry' && !pending) text = activePreset === 'MARKET' ? 'Thị trường' : 'Tắt';
+    else if ($(box).checked) text = value > 0 ? fmtPrice(value, $('symbol').value) : '—';
+    if ($(out).textContent !== text) $(out).textContent = text;
+  }
+}
+
 function setLotStatus(message, isError = true) {
+  setSubmitLot('');
   $('lotResult').textContent = message;
   const modalStatus = $('modalLotStatus');
   if (modalStatus) {
@@ -4416,7 +5394,7 @@ function calcLot() {
 
   if (!$('showSL').checked) {
     eaState.lastCalc = null;
-    setLotStatus('SL đang tắt — bật mục SL để tính khối lượng.');
+    setLotStatus(activePreset === null ? 'Chọn Market hoặc Limit để tính khối lượng.' : 'SL đang tắt — mở rộng (⌃) và bật Stop Loss.');
     return null;
   }
   if (!(sl > 0) || !Number.isFinite(sl)) {
@@ -4453,6 +5431,7 @@ function calcLot() {
   const calc = calculateEaLot($('symbol').value, distance, effectiveRisk);
   if (!calc.ok) {
     eaState.lastCalc = null;
+    setSubmitLot('');
     $('lotResult').innerHTML = '<div class="lot-value" style="color:var(--red)">KHÔNG ĐỦ ĐIỀU KIỆN</div><div>' + esc(calc.reason) + '</div>';
     if ($('modalLotStatus')) {
       $('modalLotStatus').textContent = calc.reason;
@@ -4469,13 +5448,17 @@ function calcLot() {
     + ' (SL $' + calc.slRisk.toFixed(2) + ' + Phí/Buf $' + (calc.commission + calc.spreadCost).toFixed(2) + ')'
     + adjTag + modeTag;
 
+  const tpValue = $('showTP').checked ? Number($('tpPrice').value) : 0;
+  const rrText = tpValue > 0 ? ' · R:R 1:' + (Math.abs(tpValue - e) / distance).toFixed(2) : '';
+  const lotText = calc.lot.toFixed(calc.lotDigits);
+  setSubmitLot(lotText);
   $('lotResult').innerHTML =
-    '<div class="lot-value">' + calc.lot.toFixed(calc.lotDigits) + ' LOT</div>'
-    + '<div>Tổng Risk: <b>$' + calc.actualRisk.toFixed(2) + '</b> / $' + effectiveRisk.toFixed(2)
-    + ' · SL: $' + calc.slRisk.toFixed(2)
-    + ' · Comm: $' + calc.commission.toFixed(2)
-    + ' · Buf: $' + calc.spreadCost.toFixed(2)
-    + adjTag + modeTag + '</div>';
+    '<div><span class="lot-value">' + lotText + '<small>LOT</small></span>'
+    + '</div><div class="tp-lot-risk">Rủi ro <b>$' + calc.actualRisk.toFixed(2) + '</b> / $' + effectiveRisk.toFixed(2) + '</div>'
+    + '<div class="tp-lot-detail">SL $' + calc.slRisk.toFixed(2)
+    + ' · Comm $' + calc.commission.toFixed(2)
+    + ' · Buf $' + calc.spreadCost.toFixed(2)
+    + rrText + adjTag + modeTag + '</div>';
 
   if ($('modalLotStatus')) {
     $('modalLotStatus').textContent = summary;
@@ -4517,13 +5500,45 @@ function syncOrderModeFromEntry() {
 
 $('priceChart').addEventListener('dblclick', event => {
   const rect = $('priceChart').getBoundingClientRect();
-  if (event.clientX < rect.right - 90 || event.clientX > rect.right) return;
+  if (event.clientX < rect.right - Math.max(syncedPriceScaleWidth, 50) || event.clientX > rect.right) return;
   event.preventDefault();
   event.stopPropagation();
   priceChart.priceScale('right').applyOptions({ autoScale: true });
   requestAnimationFrame(syncChartPriceOverlays);
 }, true);
 
+function initMoreMenu() {
+  const button = $('moreButton');
+  const menu = $('moreMenu');
+  const setOpen = open => {
+    menu.classList.toggle('open', open);
+    button.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  button.addEventListener('click', () => setOpen(!menu.classList.contains('open')));
+  // chọn một mục hoặc chạm ra ngoài (kể cả chart) thì đóng menu
+  menu.addEventListener('click', () => setOpen(false));
+  document.addEventListener('pointerdown', event => {
+    if (!menu.contains(event.target) && !button.contains(event.target)) setOpen(false);
+  }, true);
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') setOpen(false); });
+}
+initMoreMenu();
+$('psWidthButton').addEventListener('click', event => {
+  event.stopPropagation();   // giữ menu mở để thấy ngay kết quả
+  const keys = Object.keys(PRICE_SCALE_MODES);
+  priceScaleMode = keys[(keys.indexOf(priceScaleMode) + 1) % keys.length];
+  try { localStorage.setItem(PRICE_SCALE_STORAGE, priceScaleMode); } catch (_) {}
+  applyPriceScaleMode();
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    syncPriceScaleWidth();
+    setLevelLines();
+    renderRealLines();
+    renderAskLine();
+    syncChartPriceOverlays();
+  }));
+});
+applyPriceScaleMode();
+setInterval(syncPriceScaleWidth, 400);
 $('fitChart').addEventListener('click', () => {
   priceChart.timeScale().fitContent();
   priceChart.timeScale().applyOptions({ rightOffset: 10 });
@@ -4564,6 +5579,7 @@ function applyChartDimensions() {
     renderRealLines();
     renderAskLine();
   }
+  drawD1Panel();
 }
 const chartResizeObserver = new ResizeObserver(applyChartDimensions);
 chartResizeObserver.observe($('priceChart'));
@@ -4701,11 +5717,24 @@ async function sendOrderNow(direction) {
 $('sendBuy').addEventListener('click', () => sendOrder('BUY'));
 $('sendSell').addEventListener('click', () => sendOrder('SELL'));
 $('symbol').addEventListener('change', () => { serverAskPrice = 0; latestMarketPrice = 0; liveBar = null; loadedKey = ''; renderAskLine(); firstLoad = true; lastBarsSignature = ''; load(); void syncSymbolCommission($('symbol').value); refreshCommissionInfo(); syncRealtimeReopenButton(); void syncD1Option(); });
-$('tf').addEventListener('change', () => { liveBar = null; loadedKey = ''; firstLoad = true; lastBarsSignature = ''; load(); syncRealtimeReopenButton(); });
-$('refresh').addEventListener('click', () => { lastBarsSignature = ''; load(true); void syncD1Option(); void syncEaSettings(); void syncSymbolCommission($('symbol').value); });
+$('tf').addEventListener('change', () => { liveBar = null; loadedKey = ''; firstLoad = true; lastBarsSignature = ''; load(); drawD1Panel(); syncRealtimeReopenButton(); });
+$('refresh').addEventListener('click', async () => {
+  const button = $('refresh');
+  if (button.classList.contains('spinning')) return;
+  button.classList.add('spinning');
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  try {
+    lastBarsSignature = '';
+    const loading = load(true);
+    void syncD1Option(); void syncEaSettings(); void syncSymbolCommission($('symbol').value);
+    // quay tối thiểu 0,6s để thấy đã bấm, tối đa 15s nếu mạng treo
+    await Promise.race([Promise.all([loading, wait(600)]), wait(15000)]);
+  } finally {
+    button.classList.remove('spinning');
+  }
+});
 
 const rsiResizeHandle = $('rsiResizeHandle');
-const lotResizeHandle = $('lotResizeHandle');
 let activeResize = null, resizeStartY = 0, resizeStartHeight = 0;
 
 function setRsiHeight(height) {
@@ -4720,52 +5749,32 @@ function setRsiHeight(height) {
   applyChartDimensions();
   try { localStorage.setItem('chartRsiHeight', String(Math.round(next))); } catch (_) {}
 }
-function setLotHeight(height) {
-  const overlayBottom = document.querySelector('.chart-overlay-bottom');
-  const workspace = document.querySelector('.chart-workspace');
-  if (!overlayBottom || !workspace) return;
-  const max = Math.max(84, Math.floor(workspace.clientHeight * 0.72));
-  const next = Math.max(84, Math.min(max, height));
-  overlayBottom.style.setProperty('--lot-panel-h', String(Math.round(next)));
-  try { localStorage.setItem('chartLotPanelHeight', String(Math.round(next))); } catch (_) {}
-  if (overlayBottom.classList.contains('trade-panel-collapsed')) return;
-  overlayBottom.style.setProperty('height', next + 'px', 'important');
-  overlayBottom.style.setProperty('flex', `0 0 ${next}px`, 'important');
-  applyChartDimensions();
-}
-
 try {
   const savedRsi = Number(localStorage.getItem('chartRsiHeight'));
   if (Number.isFinite(savedRsi) && savedRsi >= 0) setRsiHeight(savedRsi);
-  const savedLot = Number(localStorage.getItem('chartLotPanelHeight'));
-  if (Number.isFinite(savedLot) && savedLot >= 84) setLotHeight(savedLot);
 } catch (_) {}
 
 function startResize(kind, e) {
   e.preventDefault();
-  const handle = kind === 'rsi' ? rsiResizeHandle : lotResizeHandle;
+  const handle = rsiResizeHandle;
   activeResize = kind;
   resizeStartY = e.clientY;
-  resizeStartHeight = kind === 'rsi'
-    ? $('rsiChart').getBoundingClientRect().height
-    : document.querySelector('.chart-overlay-bottom').getBoundingClientRect().height;
+  resizeStartHeight = $('rsiChart').getBoundingClientRect().height;
   try { handle.setPointerCapture(e.pointerId); } catch (_) {}
   document.body.style.setProperty('user-select', 'none');
   document.body.style.setProperty('-webkit-user-select', 'none');
 }
 rsiResizeHandle.addEventListener('pointerdown', e => startResize('rsi', e));
-lotResizeHandle.addEventListener('pointerdown', e => startResize('lot', e));
 document.addEventListener('pointermove', e => {
   if (!activeResize) return;
   e.preventDefault();
   const next = resizeStartHeight + resizeStartY - e.clientY;
-  if (activeResize === 'rsi') setRsiHeight(next);
-  else setLotHeight(next);
+  setRsiHeight(next);
 }, { passive: false });
 
 function stopResize(e) {
   if (!activeResize) return;
-  const handle = activeResize === 'rsi' ? rsiResizeHandle : lotResizeHandle;
+  const handle = rsiResizeHandle;
   if (e && e.pointerId != null) { try { handle.releasePointerCapture(e.pointerId); } catch (_) {} }
   activeResize = null;
   document.body.style.removeProperty('user-select');
@@ -4821,6 +5830,7 @@ stopAuthorizedPolling();
 syncRealLayerToggles();
 bindRealLayerToggles();
 bindAskLineToggle();
+initTradeHistory();
 applyLockState();
 syncPresetButtons();
 
