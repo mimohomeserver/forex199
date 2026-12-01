@@ -1,10 +1,10 @@
 //+------------------------------------------------------------------+
 //| ServerConnector_Demo.mq5                                         |
 //| Non-blocking OnTick buffer + batched/coalesced tick flush.       |
-//| Chart & account feed only (no trade execution).                  |
+//| Auto-syncs symbols from Market Watch without re-selecting hidden.|
 //+------------------------------------------------------------------+
 #property strict
-#property version "1.54"
+#property version "1.57"
 
 #include <Trade\Trade.mqh>
 
@@ -15,11 +15,11 @@ input int PollSeconds = 3;
 input int HeartbeatSeconds = 15;
 input bool ShowConnectionComment = true;
 
-// Fast tick buffer & flush controls
+// Fast tick buffer & flush controls (de trong = tu lay tu Market Watch)
 input bool EnableFastTickPush = true;
 input int FastTickMinMs = 900;          // Min interval (ms) between tick flushes per symbol
 input int TickFlushIntervalMs = 900;    // Timer tick flush cadence (ms)
-input string FastTickSymbols = "EURUSD,GBPUSD,USDJPY,XAUUSD,BTCUSD,USDCAD,NZDUSD,USDCHF"; // Symbols pushed every ~1s (chart symbol always included)
+input string FastTickSymbols = "";      // De trong = tu dong theo Market Watch (+ _Symbol)
 
 // Account info sync
 input bool EnableAccountSync = true;
@@ -35,13 +35,15 @@ input int ChartItemsPerSecond = 2;      // Candle uploads per second (rotating)
 input int FullCandleSyncSeconds = 60;
 input int FastCandleBars = 25;
 input int ChartBarsToSend = 500;
-input string FallbackSymbols = "EURUSD,GBPUSD,USDJPY,XAUUSD,BTCUSD,USDCAD,NZDUSD,USDCHF";
+input int D1FastCandleBars = 3;          // D1 bars sent during fast updates
+input int D1ChartBarsToSend = 10;        // D1 bars sent during full snapshots
+input string FallbackSymbols = "";      // De trong = tu dong theo Market Watch
 input string FallbackTimeframes = "M15,H1";
 
 // Commission snapshot sync
 input bool EnableCommissionSync = true;
 input int CommissionSyncSeconds = 60;
-input string CommissionSymbols = "XAUUSD,USDJPY,EURUSD,GBPUSD";
+input string CommissionSymbols = "";    // De trong = tu dong theo Market Watch
 
 // Real history sync
 input bool EnableRealHistorySync = false;
@@ -172,6 +174,59 @@ string JsonObjectValue(string json, string key)
    return "";
 }
 
+string TrimUpper(string s)
+{
+   StringTrimLeft(s);
+   StringTrimRight(s);
+   StringToUpper(s);
+   return s;
+}
+
+bool IsSymbolVisibleInMarketWatch(string sym)
+{
+   string clean = TrimUpper(sym);
+   if(clean == "") return false;
+   if(clean == TrimUpper(_Symbol)) return true;
+   return (SymbolInfoInteger(clean, SYMBOL_SELECT) != 0);
+}
+
+void AddUniqueSymbol(string &list[], string sym)
+{
+   string clean = TrimUpper(sym);
+   if(clean == "") return;
+   for(int i=0; i<ArraySize(list); i++)
+      if(list[i] == clean) return;
+   int n = ArraySize(list);
+   ArrayResize(list, n+1);
+   list[n] = clean;
+}
+
+int CollectSymbolsFromCsvOrMarketWatch(string csvList, string &outSyms[], bool includeChartSym=true)
+{
+   ArrayResize(outSyms, 0);
+   if(includeChartSym)
+      AddUniqueSymbol(outSyms, _Symbol);
+
+   string trimmedCsv = csvList;
+   StringTrimLeft(trimmedCsv);
+   StringTrimRight(trimmedCsv);
+
+   if(trimmedCsv != "")
+   {
+      string parts[];
+      int count = StringSplit(trimmedCsv, ',', parts);
+      for(int i=0; i<count; i++)
+         AddUniqueSymbol(outSyms, parts[i]);
+      return ArraySize(outSyms);
+   }
+
+   int total = SymbolsTotal(true);
+   for(int i=0; i<total; i++)
+      AddUniqueSymbol(outSyms, SymbolName(i, true));
+
+   return ArraySize(outSyms);
+}
+
 // File va GlobalVariable cua indicator ghi gio theo GMT+7
 datetime NowGmt7() { return TimeGMT() + 7*3600; }
 
@@ -203,7 +258,7 @@ void RenderConnectionComment()
       statusLabel = "MT5 DISCONNECTED";
 
    string txt =
-      "=== SERVER CONNECTOR v1.54 ===\n" +
+      "=== SERVER CONNECTOR v1.57 ===\n" +
       StringFormat("Trang thai : %s (MT5:%s | HTTP:%d)\n",
                    statusLabel, mt5Conn ? "OK" : "MAT KET NOI", g_lastConnHttp) +
       StringFormat("Consumer   : %s | Server: %s\n", ConsumerId, ServerBaseURL) +
@@ -297,16 +352,23 @@ int EnsureTickSlot(string sym)
 
 bool IsFastTickTarget(string sym)
 {
-   if(sym == _Symbol) return true;
-   if(FastTickSymbols == "") return false;
+   string cleanSym = TrimUpper(sym);
+   if(cleanSym == "") return false;
+   if(cleanSym == TrimUpper(_Symbol)) return true;
+
+   string trimmedCsv = FastTickSymbols;
+   StringTrimLeft(trimmedCsv);
+   StringTrimRight(trimmedCsv);
+
+   // Khi FastTickSymbols de trong -> moi cap dang hien thi tren Market Watch deu la target
+   if(trimmedCsv == "")
+      return IsSymbolVisibleInMarketWatch(cleanSym);
 
    string list[];
-   int n = StringSplit(FastTickSymbols, ',', list);
+   int n = StringSplit(trimmedCsv, ',', list);
    for(int i=0; i<n; i++)
    {
-      string item = list[i];
-      StringTrimLeft(item); StringTrimRight(item); StringToUpper(item);
-      if(item == sym) return true;
+      if(TrimUpper(list[i]) == cleanSym) return true;
    }
    return false;
 }
@@ -334,14 +396,13 @@ void BufferTick(string sym)
 
 void BufferAllTicks()
 {
-   BufferTick(_Symbol);
-   string list[];
-   int n = StringSplit(FastTickSymbols, ',', list);
+   string targets[];
+   int n = CollectSymbolsFromCsvOrMarketWatch(FastTickSymbols, targets, true);
    for(int i=0; i<n; i++)
    {
-      string s = list[i];
-      StringTrimLeft(s); StringTrimRight(s); StringToUpper(s);
-      if(s != "" && s != _Symbol && SymbolSelect(s, true)) BufferTick(s);
+      string s = targets[i];
+      if(!IsSymbolVisibleInMarketWatch(s)) continue;
+      BufferTick(s);
    }
 }
 
@@ -363,6 +424,7 @@ void FlushBufferedTicks()
    for(int i=0; i<ArraySize(g_bufSym); i++)
    {
       if(!g_bufDirty[i]) continue;
+      if(!IsSymbolVisibleInMarketWatch(g_bufSym[i])) continue;
       if(nowMs - g_bufLastSentMs[i] < (ulong)minGap) continue;
 
       if(itemsJson != "") itemsJson += ",";
@@ -507,7 +569,7 @@ void PublishCommissionSnapshot()
    string symbols[];
    string accountId = IntegerToString((long)AccountInfoInteger(ACCOUNT_LOGIN));
 
-   int count = StringSplit(CommissionSymbols, ',', symbols);
+   int count = CollectSymbolsFromCsvOrMarketWatch(CommissionSymbols, symbols, true);
    if(count <= 0) return;
 
    string items = "[";
@@ -517,8 +579,7 @@ void PublishCommissionSnapshot()
    for(int i = 0; i < count; i++)
    {
       string symbol = symbols[i];
-      StringTrimLeft(symbol); StringTrimRight(symbol); StringToUpper(symbol);
-      if(symbol == "" || !SymbolSelect(symbol, true)) continue;
+      if(symbol == "" || !IsSymbolVisibleInMarketWatch(symbol)) continue;
 
       bool hasHistory = false;
       double commission = ReadCommissionPerLotFromHistory(symbol, hasHistory);
@@ -771,18 +832,32 @@ void PublishTodaySignals()
             pivotTime1=(datetime)StringToInteger(p[10]);
             pivotTime2=(datetime)StringToInteger(p[11]);
          }
+         double score=0, strongThreshold=0, rsiDiff=0, volumeRatio=0, rejectionScore=0, currentRSI=0;
+         string strength="";
+         int trendBonus=0, distanceBars=0;
+         if(ArraySize(p)>=21)
+         {
+            score=StringToDouble(p[12]);
+            strength=p[13];
+            strongThreshold=StringToDouble(p[14]);
+            rsiDiff=StringToDouble(p[15]);
+            volumeRatio=StringToDouble(p[16]);
+            rejectionScore=StringToDouble(p[17]);
+            trendBonus=(int)StringToInteger(p[18]);
+            distanceBars=(int)StringToInteger(p[19]);
+            currentRSI=StringToDouble(p[20]);
+         }
          if(symbol=="" || (direction!="BUY" && direction!="SELL") || signalTime<=0) continue;
          if(sigType!="RT" && sigType!="HIST") sigType="RT";
          itemCount++;
          if(items!="") items+=",";
-         items+=StringFormat("{\"symbol\":\"%s\",\"timeframe\":\"%s\",\"direction\":\"%s\",\"divergence\":\"%s\",\"signal_type\":\"%s\",\"signal_time\":%d,\"price1\":%.8f,\"price2\":%.8f,\"rsi1\":%.2f,\"rsi2\":%.2f,\"time1\":%d,\"time2\":%d}",
+         items+=StringFormat("{\"symbol\":\"%s\",\"timeframe\":\"%s\",\"direction\":\"%s\",\"divergence\":\"%s\",\"signal_type\":\"%s\",\"signal_time\":%d,\"price1\":%.8f,\"price2\":%.8f,\"rsi1\":%.2f,\"rsi2\":%.2f,\"time1\":%d,\"time2\":%d,\"score\":%.2f,\"strength\":\"%s\",\"strong_threshold\":%.2f,\"rsi_diff\":%.3f,\"volume_ratio\":%.3f,\"rejection_score\":%.3f,\"trend_bonus\":%d,\"distance_bars\":%d,\"current_rsi\":%.2f}",
             JsonEscape(symbol),JsonEscape(tf),direction,JsonEscape(divType),sigType,(int)signalTime,
             StringToDouble(p[6]),StringToDouble(p[7]),StringToDouble(p[8]),StringToDouble(p[9]),
-            (int)pivotTime1,(int)pivotTime2);
+            (int)pivotTime1,(int)pivotTime2,score,JsonEscape(strength),strongThreshold,rsiDiff,volumeRatio,rejectionScore,trendBonus,distanceBars,currentRSI);
       }
       FileClose(file);
    }
-   // Do lech gio broker so voi UTC (lam tron 15 phut) de server loc dung tin hieu trong ngay
    int brokerOffset=(int)MathRound((double)(TimeTradeServer()-TimeGMT())/900.0)*900;
    string body="{\"broker_offset_sec\":"+IntegerToString(brokerOffset)+",\"signals\":["+items+"]}";
    if(body == g_lastTodaySignalsPayload && !Due(g_lastTodaySent,30)) return;
@@ -834,7 +909,7 @@ int BuildChartTargets(string &symbols[], string &timeframes[])
          {
             string pair[];
             if(StringSplit(entries[i],'|',pair)<2) continue;
-            string s=pair[0], t=pair[1];
+            string s=TrimUpper(pair[0]), t=TrimUpper(pair[1]);
             if(s=="" || t=="") continue;
             if(ChartTimeframeFromText(t)==PERIOD_CURRENT) continue;
             bool dup=false;
@@ -852,20 +927,22 @@ int BuildChartTargets(string &symbols[], string &timeframes[])
    {
       string symList[];
       string tfList[];
-      int sc=StringSplit(FallbackSymbols,',',symList);
+      int sc=CollectSymbolsFromCsvOrMarketWatch(FallbackSymbols, symList, true);
       int tc=StringSplit(FallbackTimeframes,',',tfList);
       if(sc>0 && tc>0)
       {
          for(int i=0;i<sc;i++)
          {
             string s=symList[i];
-            StringTrimLeft(s); StringTrimRight(s); StringToUpper(s);
             if(s=="") continue;
             for(int j=0;j<tc;j++)
             {
-               string t=tfList[j];
-               StringTrimLeft(t); StringTrimRight(t); StringToUpper(t);
+               string t=TrimUpper(tfList[j]);
                if(ChartTimeframeFromText(t)==PERIOD_CURRENT) continue;
+               bool dup=false;
+               for(int k=0;k<ArraySize(symbols);k++)
+                  if(symbols[k]==s && timeframes[k]==t) { dup=true; break; }
+               if(dup) continue;
                int n=ArraySize(symbols);
                ArrayResize(symbols,n+1); ArrayResize(timeframes,n+1);
                symbols[n]=s; timeframes[n]=t;
@@ -873,6 +950,33 @@ int BuildChartTargets(string &symbols[], string &timeframes[])
          }
       }
    }
+   // Always publish one D1 stream for every symbol selected above.
+   // DIVSCAN_SYMBOLS.txt may contain only M15/H1, so relying on its
+   // timeframe list alone leaves the frontend D1 panel without candles.
+   int baseCount = ArraySize(symbols);
+   for(int i=0; i<baseCount; i++)
+   {
+      string s = symbols[i];
+      if(s=="") continue;
+
+      bool hasD1 = false;
+      for(int k=0; k<ArraySize(symbols); k++)
+      {
+         if(symbols[k]==s && timeframes[k]=="D1")
+         {
+            hasD1 = true;
+            break;
+         }
+      }
+      if(hasD1) continue;
+
+      int n = ArraySize(symbols);
+      ArrayResize(symbols, n+1);
+      ArrayResize(timeframes, n+1);
+      symbols[n] = s;
+      timeframes[n] = "D1";
+   }
+
    return ArraySize(symbols);
 }
 
@@ -904,7 +1008,7 @@ int FindCandleCacheIndex(string key)
 bool PublishCandleBatch(string symbol, string tfText, ENUM_TIMEFRAMES period, bool forceFull)
 {
    if(g_netBusy || symbol=="" || period==PERIOD_CURRENT) return false;
-   if(!SymbolSelect(symbol,true)) return false;
+   if(!IsSymbolVisibleInMarketWatch(symbol)) return false;
 
    ResetDailyCountersIfNeeded();
 
@@ -918,9 +1022,22 @@ bool PublishCandleBatch(string symbol, string tfText, ENUM_TIMEFRAMES period, bo
    string cacheKey = symbol + "|" + tfText;
    int cacheIdx = FindCandleCacheIndex(cacheKey);
 
-   int want = forceFull
-      ? MathMax(50, MathMin(1000, ChartBarsToSend))
-      : MathMax(5, MathMin(200, FastCandleBars));
+   int want;
+   if(period == PERIOD_D1)
+   {
+      // D1 is only used by the compact daily-candle panel; avoid sending
+      // hundreds of daily bars on every full synchronization.
+      want = forceFull
+         ? MathMax(2, MathMin(100, D1ChartBarsToSend))
+         : MathMax(2, MathMin(20, D1FastCandleBars));
+   }
+   else
+   {
+      // Keep the existing M15/H1 (and other timeframe) feed unchanged.
+      want = forceFull
+         ? MathMax(50, MathMin(1000, ChartBarsToSend))
+         : MathMax(5, MathMin(200, FastCandleBars));
+   }
 
    MqlRates rates[];
    ArraySetAsSeries(rates,false);
@@ -1074,7 +1191,7 @@ int OnInit()
    ResetDailyCountersIfNeeded();
    EventSetTimer(1);
    RenderConnectionComment();
-   Print("ServerConnector v1.54 initialized. Buffer OnTick + coalesced batch tick flush.");
+   Print("ServerConnector v1.57 initialized. Market Watch auto-sync enabled without re-selecting hidden symbols.");
    return INIT_SUCCEEDED;
 }
 
